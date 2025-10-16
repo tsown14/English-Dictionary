@@ -26,11 +26,13 @@ Word::Word(const string& line) {
     stringstream ss(line);
     while(getline(ss, part, '-')) parts.push_back(part);
 
-    if(parts[0] != "") tu = parts[0];
-    if(parts[1] != "") loai = parts[1];
-    if(parts[2] != "") phienam = parts[2];
-    if(parts[3] != "") nghia = parts[3];
-    if(parts[4] != "") vidu = parts[4];
+    if(parts.size() == 5) {
+        if(parts[0] != "") tu = parts[0];
+        if(parts[1] != "") loai = parts[1];
+        if(parts[2] != "") phienam = parts[2];
+        if(parts[3] != "") nghia = parts[3];
+        if(parts[4] != "") vidu = parts[4];
+    }
 
     left = nullptr;
     right = nullptr;
