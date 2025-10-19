@@ -77,7 +77,7 @@ Word* Word::getRight() {
     return right;
 }
 
-int Word::geiHeight() {
+int Word::getHeight() {
     return height;
 }
 

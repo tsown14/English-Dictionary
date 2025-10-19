@@ -28,7 +28,7 @@ public:
     string getVidu();
     Word* getLeft();
     Word* getRight();
-    int geiHeight();
+    int getHeight();
     void setTu(const string&);
     void setLoai(const string&);
     void setPhienam(const string&);
