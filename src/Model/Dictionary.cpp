@@ -187,17 +187,9 @@ void Dictionary::ghiFile(const string& filename) {
 }
 
 Dictionary::Dictionary(const string& filename) {
-    hashtable = new Word*[26](); // ngoặc tròn để gán mặc định nullptrptrptr
+    hashtable = new Word*[26](); // ngoặc tròn để gán mặc định nullptr
     if(docFile(filename) == false) {
-        throw runtime_error("Lỗi không thể tải dữ liệu từ điển từ file: " + filename);
-        // Trong hàm dựng của Application gọi:
-        // try {
-        //     Application app("Final_Vocabulary.txt"); 
-        //     app.run();
-        // } catch (const std::runtime_error& e) {
-        //     cout << "KHỞI TẠO THẤT BẠI: " << e.what() << endl;
-        //     cout << "Chương trình sẽ thoát." << endl;
-        // }
+        cout << "Lỗi: Không thể mở file!\n";
     }
 }
 
