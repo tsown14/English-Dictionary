@@ -110,7 +110,7 @@ Word* Dictionary::TimNhoNhat(Word* root) {
 }
 
 Word* Dictionary::XoaTuAVL(Word* root, const string& input) {
-    if(root == nullptr || input == "") return nullptr;
+    if(root == nullptr) return nullptr;
 
     if(input < root->getTu()) {
         root->setLeft(XoaTuAVL(root->getLeft(), input));
@@ -187,17 +187,9 @@ void Dictionary::ghiFile(const string& filename) {
 }
 
 Dictionary::Dictionary(const string& filename) {
-    hashtable = new Word*[26](); // ngoặc tròn để gán mặc định nullptrptrptr
+    hashtable = new Word*[26](); // ngoặc tròn để gán mặc định nullptr
     if(docFile(filename) == false) {
-        throw runtime_error("Lỗi không thể tải dữ liệu từ điển từ file: " + filename);
-        // Trong hàm dựng của Application gọi:
-        // try {
-        //     Application app("Final_Vocabulary.txt"); 
-        //     app.run();
-        // } catch (const std::runtime_error& e) {
-        //     cout << "KHỞI TẠO THẤT BẠI: " << e.what() << endl;
-        //     cout << "Chương trình sẽ thoát." << endl;
-        // }
+        cout << "Lỗi: Không thể mở file!\n";
     }
 }
 
@@ -221,93 +213,39 @@ int Dictionary::DemSoTu() {
     return count;
 }
 
-void Dictionary::XoaTu(Word*& p) {
-    if(p == nullptr) return;
-
-    cout << "Xoá từ " << p->getTu() << "(y/n)?";
-    char c = _getch();
-    if (c == '0') return;
-    if (c != 'y' && c != 'Y') return;
-
-    int index = TapTuDien(p->getTu());
-    hashtable[index] = XoaTuAVL(hashtable[index], p->getTu());
-
-    p = nullptr;
-    cout << "Đã xóa thành công !";
+bool Dictionary::XoaTu(const string& tu) {
+    if(TimKiem(tu) == nullptr) {
+        return false;
+    }
+    int index = TapTuDien(tu);
+    hashtable[index] = XoaTuAVL(hashtable[index], tu);
+    return true;
 }
 
-void Dictionary::SuaTu(Word* p) {
-    if(p == nullptr) return;
-
-    cout << "Sửa từ (" <<  p->getTu() << "):\n";
-
-    string temp;
-    cout << "Loại từ (" << p->getLoai() << "): ";
-    getline(cin, temp);
-    if(temp != "") p->setLoai(temp);
-
-    cout << "Phiên âm (" << p->getPhienam() << "): ";
-    getline(cin, temp);
-    if(temp != "") p->setPhienam(temp);
-
-    cout << "Nghĩa (" << p->getNghia() << "): ";
-    getline(cin, temp);
-    if(temp != "") p->setNghia(temp);
-
-    cout << "Ví dụ (" << p->getVidu() << "): ";
-    getline(cin, temp);
-    if(temp != "") p->setVidu(temp);
-
-    cout << "Đã thay đổi !\n";
+bool Dictionary::SuaTu(const string& tu, const string& loai, const string& phienam, const string& nghia, const string& vidu) {
+    Word* p =TimKiem(tu);
+    if(loai != "") p->setLoai(loai);
+    if(phienam != "") p->setPhienam(phienam);
+    if(nghia != "") p->setNghia(nghia);
+    if(vidu != "") p->setVidu(vidu);
+    return true;
 }
 
-void Dictionary::ThemTuMoi() {
+bool Dictionary::ThemTuMoi(string& tu, const string& loai, const string& phienam, const string& nghia, const string& vidu) {
+    if(TimKiem(tu)) {
+        return false;
+    }
+
     Word* p = new Word;
-    if(p == nullptr) {
-        printf("Lỗi cấp phát bộ nhớ!\n");
-        return;
-    }
-
-    cout << "Thêm Từ Mới\n";
-
-    string temp;
-    cout << "Nhập từ: ";
-    getline(cin, temp);
-    if(temp == "") {
-        delete p;
-        return;
-    }
-    for(int i = 0; i < temp.size(); i++) temp[i] = tolower(temp[i]);
-    for(int i = 0; i < temp.size(); i++) {
-        if(!isalpha(temp[i])) {
-            cout << "Từ chỉ được chứa chữ cái!\n";
-            delete p;
-            return;
-        }
-    }
-    if(TimKiem(temp)) {
-        cout << "Từ " << temp << " đã tồn tại !\n";
-        delete p;
-        return;
-    }
-    p->setTu(temp);
-
-    getline(cin, temp);
-    if(temp != "") p->setLoai(temp);
-
-    getline(cin, temp);
-    if(temp != "") p->setPhienam(temp);
-
-    getline(cin, temp);
-    if(temp != "") p->setNghia(temp);
-
-    getline(cin, temp);
-    if(temp != "") p->setVidu(temp);
+    p->setTu(tu);
+    if(loai != "") p->setLoai(loai);
+    if(phienam != "") p->setPhienam(phienam);
+    if(nghia != "") p->setNghia(nghia);
+    if(vidu != "") p->setVidu(vidu);
 
     int index = TapTuDien(p->getTu());
     hashtable[index] = ThemVaoAVL(hashtable[index], p);
-    cout << "Đã thêm từ " << p->getTu() << " thành công !\n";
-    cout << "Số từ trong từ điển: " << DemSoTu() << endl;
+    return true;
 }
 
 void Dictionary::HienThiTu(Word* p) {

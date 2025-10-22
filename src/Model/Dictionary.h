@@ -31,9 +31,9 @@ public:
     ~Dictionary();
     int DemSoTu();
     Word* TimKiem(const string&);
-    void XoaTu(Word*&);
-    void SuaTu(Word*);
-    void ThemTuMoi();
+    bool XoaTu(const string&);
+    bool SuaTu(const string&, const string&, const string&, const string&, const string&);
+    bool ThemTuMoi(string&, const string&, const string&, const string&, const string&);
     void HienThiTu(Word*);
 };
 

@@ -1,0 +1,94 @@
+#include "User.h"
+#include <vector>
+#include <sstream>
+
+User::User(const string& username, const string& password, const string& fullname, const string& email):username(username), password(password), fullname(fullname), email(email) {
+
+}
+
+User::User(const string& line) {
+    username = "Unknown";
+    password = "Unknown";
+    fullname = "Unknown";
+    email = "Unknown";
+
+    vector<string> parts;
+    string part;
+    stringstream ss(line);
+    while(getline(ss, part, '-')) parts.push_back(part);
+
+    if(parts.size() == 4) {
+        if(parts[0] != "") username = parts[0];
+        if(parts[1] != "") password = parts[1];
+        if(parts[2] != "") fullname = parts[2];
+        if(parts[3] != "") email = parts[3];
+    }
+}
+
+User::~User() {
+
+}
+
+string User::getUsername() {
+    return username;
+}
+
+string User::getPassword() {
+    return password;
+}
+
+string User::getFullname() {
+    return fullname;
+}
+
+string User::getEmail() {
+    return email;
+}
+
+void User::setUsername(const string& username) {
+    this->username = username;
+}
+
+void User::setFullname(const string& fullname) {
+    this->fullname = fullname;
+}
+
+void User::setEmail(const string& email) {
+    this->email = email;
+}
+
+void User::setPassword(const string& password) {
+    this->password = password;
+}
+
+bool User::isAdmin() {
+    return false;
+}
+
+bool User::authenticate(const string& password) {
+    return this->password == password;
+}
+
+RegularUser::RegularUser(const string& username, const string& password, const string& fullname, const string& email):User(username, password, fullname, email) {
+
+}
+
+RegularUser::~RegularUser() {
+
+}
+
+bool RegularUser::isAdmin() {
+    return false;
+}
+
+Admin::Admin(const string& username, const string& password, const string& fullname, const string& email):User(username, password, fullname, email) {
+
+}
+
+Admin::~Admin() {
+
+}
+
+bool Admin::isAdmin() {
+    return true;
+}
