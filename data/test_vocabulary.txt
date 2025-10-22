@@ -347,6 +347,7 @@ boy-n.-/bɔi/-con trai, thiếu niên-The boys played soccer in the park.
 boyfriend-n.-/'bɔifrend/-bạn trai-They have been boyfriends for two years.
 brain-n.-/brein/-óc não, đầu óc, trí não-He has a good brain.
 branch-n.-/brɑ:ntʃ/-ngành, nhành cây, nhánh song, ngả đường-The bird sat on a branch of the tree.
+brand-n.-/brænd/-nhãn (hàng hóa)-This is a famous brand of coffee.
 brave-adj.-/breiv/-gan dạ, can đảm-She made a brave decision.
 bread-n.-/bred/-bánh mỳ-She baked a loaf of bread.
 break-v., n.-/breik/-bẻ gãy, đập vỡ, sự gãy, sự vỡ-She had a break from work.
@@ -591,6 +592,7 @@ confine-v.-/kən'fain/-giam giữ, hạn chế-They tried to confine the fire.
 confined-adj.-/kən'faind/-hạn chế, giới hạn-The information is confined to a select group.
 confirm-v.-/kən'fə:m/-xác nhận, chứng thực-The news was confirmed by the authorities.
 conflict-n.-/ˈkɒnflɪkt/-sự xung đột, sự va chạm-The country is in a state of conflict.
+confront-v.-/kən'frʌnt/-đối mặt, đối diện, đối chiếu-They confronted the problem.
 confuse-v.-/kən'fju:z/-làm lộn xộn, xáo trộn-He confused the two names.
 confused-adj.-/kən'fju:zd/-bối rối, lúng túng, ngượng-He looked confused.
 confusing-adj.-/kən'fju:ziη/-khó hiểu, gây bối rối-He gave a confusing explanation.
@@ -751,6 +753,7 @@ decrease-v., n.-/ 'di:kri:s/-giảm bớt, làm suy giảm, sự giảm đi, s�
 deep-adj., adv.-/di:p/-sâu, khó lường, bí ẩn-He has a deep understanding of the subject.
 deeply-adv.-/´di:pli/-sâu, sâu xa, sâu sắc-She is deeply concerned.
 defeat-v., n.-/di'fi:t/-đánh thắng, đánh bại, sự thất bại (1 kế hoạch), sự tiêu tan (hy vọng..)-It was a crushing defeat.
+defence-n.-/di'fens/-cái để bảo vệ, vật để chống đỡ, sự che chở-These people have died in the defence of liberty.
 defend-v.-/di'fend/-che chở, bảo vệ, bào chữa-He defended his actions.
 define-v.-/di'fain/-định nghĩa-The dictionary defines the word.
 definite-adj.-/dә'finit/-xác định, định rõ, rõ ràng-There is a definite possibility.
@@ -1505,6 +1508,7 @@ insist-v.-/in'sist/-cứ nhất định, cứ khăng khăng-He insisted that he 
 install-v.-/in'stɔ:l/-đặt (hệ thống máy móc, thiết bị...)-They installed the air conditioner.
 instance-n.-/'instəns/-thí dụ, ví dụ, trường hợp cá biệt-In this instance, they were correct.
 instead-adv.-/in'sted/-để thay thế-He chose coffee instead.
+institute-n.-/ˈ´institju:t/-viện, học viện-The research institute is famous.
 institution-n.-/insti'tju:ʃn/, /insti'tu:ʃn/-sự thành lập, lập, cơ quan, trụ sở-They studied at the institution.
 instruction-n.-/ɪn'strʌkʃn/-sự dạy, tài liệu cung cấp-The teacher gave clear instructions.
 instrument-n.-/'instrumənt/-dụng cụ âm nhạc khí-They used a scientific instrument.
@@ -1976,6 +1980,7 @@ orange-n., adj.-/ɒrɪndʒ/-quả cam, có màu da cam-They wore an orange shirt
 order-n., v.-/'ɔ:də/-thứ, bậc, ra lệnh-They ordered them to leave.
 ordinary-adj.-/'o:dinәri/-thường, thông thường-It was an ordinary day.
 organ-n.-/'ɔ:gən/-đàn óoc gan-They have a vital organ.
+organization-n.-/,ɔ:gənai'zeiʃn/-tổ chức, cơ quan, sự tổ chức-The organization is to help people.
 organize-v.-/´ɔ:gə¸naiz/-tổ chức, thiết lập-They organized their work.
 organized-adj.-/'o:gзnaizd/-có trật tự, ngăn nắp, được sắp xếp, được tổ chức-They have an organized system.
 origin-n.-/'ɔridӡin/-gốc, nguồn gốc, căn nguyên-They discovered the origin of the problem.
@@ -3051,7 +3056,6 @@ type-n., v.-/taip/-loại, kiểu, mẫu, phân loại, xếp loại-They type a
 typical-adj.-/´tipikəl/-tiêu biểu, điển hình, đặc trưng-This is a typical day.
 typically-adv.-/´tipikəlli/-điển hình, tiêu biểu-They typically eat lunch at noon.
 tyre-n.-/'taiз/-lốp, vỏ xe-They check the tyre pressure.
-Unknown-Unknown-Unknown-Unknown-Unknown
 ugly-adj.-/'ʌgli/-xấu xí, xấu xa-They see an ugly building.
 ultimate-adj.-/ˈʌltəmɪt/-cuối cùng, sau cùng-This is the ultimate decision.
 ultimately-adv.-/´ʌltimətli/-cuối cùng, sau cùng-They ultimately decide to stay.
