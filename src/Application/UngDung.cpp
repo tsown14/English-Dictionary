@@ -1,0 +1,306 @@
+#include "Ungdung.h"
+#include <fstream>
+#include <conio.h>
+#include <vector>
+#include <sstream>
+
+bool validateUsername(const string& username) {
+    if(username.size() < 8) {
+        cout << "Không đủ độ dài quy định.\n";
+        return false;
+    }
+    for(char c : username) {
+        if(!isalnum(c)) {
+            cout << "Username chỉ được chứa chữ cái và chữ số.\n";
+            return false;
+        }
+    }
+    return true;
+}
+
+bool validatePassword(const string& password) {
+    if(password == "" || password.size() < 8) {
+        cout << "Không đủ độ dài quy định.\n";
+        return false;
+    }
+    int c1 = 0, c2 = 0;
+    for(char c : password) {
+        if(isalpha(c)) c1 = 1;
+        else if(isdigit(c)) c2 = 1;
+        else {
+            cout << "Password chỉ được chứa chữ cái và chữ số.\n";
+            return false;
+        }
+    }
+    if(c1 == 0 || c2 == 0) {
+        cout << "Password phải chứa cả chữ cái và chữ số.\n";
+        return false;
+    }
+    return true;
+}
+
+UngDung::UngDung(const string& DictFileName, const string& UsersFileName):tudien(DictFileName), currentUser(nullptr) {
+    if(!loadUsers(UsersFileName)) cout << "Khong the mo file du lieu users!\n";
+    else cout << "Khoi tao thanh cong!\n";
+}
+
+UngDung::~UngDung() {
+    ofstream fo("C:/Users/TUF/Desktop/PBL2/data/Users_Data.txt");
+    for(auto [key, user_ptr] : users) {
+        if(user_ptr->isAdmin()) fo << "Admin-";
+        else fo << "User-";
+        fo << user_ptr->getUsername() << '-' << user_ptr->getPassword() << '-' << user_ptr->getFullname() << '-' << user_ptr->getEmail() << "\n";
+        delete user_ptr;
+    }
+    fo.close();
+}
+
+bool UngDung::loadUsers(const string& UsersFileName) {
+    ifstream fi(UsersFileName);
+    if(!fi) return false;
+    string line;
+    while(getline(fi, line)) {
+        vector<string> parts;
+        string part;
+        stringstream ss(line);
+        while(getline(ss, part, '-')) parts.push_back(part);
+        if(parts.size() == 5) {
+            string username = parts[1];
+            string password = parts[2];
+            string fullname = parts[3];
+            string email = parts[4];
+            User* u;
+            if(parts[0] == "Admin") u = new Admin(username, password, fullname, email);
+            else if(parts[0] == "User") u = new RegularUser(username, password, fullname, email);
+            users[u->getUsername()] = u;
+        }
+    }
+    fi.close();
+    return true;
+}
+
+bool UngDung::signin() {
+    string username, password;
+    cout << "Username: "; getline(cin, username);
+    cout << "Password: "; getline(cin, password);
+    auto it = users.find(username);
+    if (it != users.end() && it->second->authenticate(password)) {
+        currentUser = it->second;
+        return true;
+    }
+    cout << "Đăng nhập thất bại. Vui lòng kiểm tra tên đăng nhập/mật khẩu.\n";
+    return false;
+}
+
+bool UngDung::signup() {
+    string username, password, fullname, email;
+    cout << "CHÚ Ý: USERNAME cần phải chứa ít nhất 8 ký tự và chỉ được chứa chữ cái và chữ số!\n";
+    do {
+        cout << "Username: "; getline(cin, username);
+    } while(!validateUsername(username));
+    cout << "CHÚ Ý: PASSWORD cần phải chứa ít nhất 8 ký tự và chỉ được chứa chữ cái và chữ số!\n";
+    do {
+        cout << "Password: "; getline(cin, password);
+    } while(!validatePassword(password));
+    cout << "Fullname: "; getline(cin, fullname); 
+    cout << "Email: "; getline(cin, email); 
+    auto it = users.find(username);
+    if(it != users.end()) {
+        cout << "Đã tồn tại username.\n";
+        return false;
+    }
+    User* u = new RegularUser(username, password, fullname, email);
+    users[username] = u;
+    currentUser = u;
+    return true;
+}
+
+void UngDung::quanlyTraTu() {
+    string tu;
+    cout << "Nhap tu can tra: ";
+    getline(cin, tu);
+    Word* p = tudien.TimKiem(tu);
+    if(p == nullptr) {
+        cout << "Không tồn tại từ trong từ điển!\n";
+    }
+    else tudien.HienThiTu(p);
+}
+
+void UngDung::quanlyThemTuMoi() {
+    if (!currentUser->isAdmin()) {
+        cout << "Lỗi quyền: Chỉ Admin mới có thể thêm từ.\n";
+        return;
+    }
+    
+    string tu, loai, phienam, nghia, vidu;
+    cout << "THÊM TỪ MỚI\n";
+    cout << "Nhập từ: "; getline(cin, tu);
+    if(tu == "") {
+        cout << "Lỗi: Từ rỗng.\n";
+        return;
+    }
+    for(int i = 0; i < tu.size(); i++) tu[i] = tolower(tu[i]);
+    for(int i = 0; i < tu.size(); i++) {
+        if(!isalpha(tu[i])) {
+            cout << "Lỗi: Từ chỉ được chứa chữ cái.\n";
+            return;
+        }
+    }
+    cout << "Nhập loại từ: "; getline(cin, loai);
+    cout << "Nhập phiên âm: "; getline(cin, phienam);
+    cout << "Nhập nghĩa: "; getline(cin, nghia);
+    cout << "Nhập ví dụ: "; getline(cin, vidu);
+
+    if(tudien.ThemTuMoi(tu, loai, phienam, nghia, vidu)) {
+        cout << "Đã thêm từ '" + tu + "' thành công.\n";
+        cout << "Số từ trong từ điển: " << tudien.DemSoTu() << endl;
+    }
+    else {
+        cout << "Lỗi: Đã tồn tại tử trong từ điển.\n";
+    }
+}
+
+void UngDung::quanlyXoaTu() {
+    if (!currentUser->isAdmin()) {
+        cout << "Lỗi quyền: Chỉ Admin mới có thể thêm từ.\n";
+        return;
+    }
+
+    cout << "XÓA TỪ\n";
+    string tu;
+    cout << "Nhập từ cần xóa: "; getline(cin, tu);
+    if(tu == "") {
+        cout << "Từ rỗng.\n";
+        return;
+    }
+    cout << "Xoá từ " << tu << "(y/n)?";
+    char c = _getch();
+    if (c != 'y' && c != 'Y') return;
+    if(tudien.XoaTu(tu)) {
+        cout << "Đã xóa thành công !";
+        cout << "Số từ trong từ điển: " << tudien.DemSoTu() << endl;
+    }
+    else {
+        cout << "Lỗi: Không tồn tại từ trong từ điển.\n";
+    }
+}
+
+void UngDung::quanlySuaTu() {
+    if (!currentUser->isAdmin()) {
+        cout << "Lỗi quyền: Chỉ Admin mới có thể thêm từ.\n";
+        return;
+    }
+
+    cout << "SỬA TỪ\n";
+    string tu, loai, phienam, nghia, vidu;
+    cout << "Nhập từ cần sửa: "; getline(cin, tu);
+    if(tu == "") {
+        cout << "Lỗi: Từ rỗng.\n";
+        return;
+    }
+    Word* p = tudien.TimKiem(tu);
+    if(p == nullptr) {
+        cout << "Lỗi: Không tồn tại từ trong tử điển.\n";
+        return;
+    }
+    cout << "Loại từ (" << p->getLoai() << "): ";
+    getline(cin, loai);
+    cout << "Phiên âm (" << p->getPhienam() << "): ";
+    getline(cin, phienam);
+    cout << "Nghĩa (" << p->getNghia() << "): ";
+    getline(cin, nghia);
+    cout << "Ví dụ (" << p->getVidu() << "): ";
+    getline(cin, vidu);
+    if(tudien.SuaTu(tu, loai, phienam, nghia, vidu)) {
+        cout << "Đã sửa thành công.\n";
+    }
+}
+
+void UngDung::quanlyHanhDongUser() {
+    char choice;
+    do {
+        cout << "\n===== TỪ ĐIỂN ANH - VIỆT =====\n";
+        cout << "1. Tra từ\n";
+        cout << "0. Đăng xuất\n";
+        cout << "=============================\n";
+        choice = _getch();
+        switch (choice) {
+            case '1': { // Tìm kiếm
+                quanlyTraTu();
+                break;
+            }
+            case '0':
+                currentUser = nullptr;
+                cout << "Đăng xuất.\n";
+                return;
+            default:
+                cout << "Lựa chọn không hợp lệ.\n";
+                break;
+        }
+    } while (1);
+}
+
+void UngDung::quanlyHanhDongAdmin() {
+    char choice;
+    do {
+        cout << "\n===== TỪ ĐIỂN ANH - VIỆT =====\n";
+        cout << "1. Tra từ\n";
+        cout << "2. Thêm từ\n";
+        cout << "3. Xóa từ\n";
+        cout << "4. Sửa từ\n";
+        cout << "0. Đăng xuất\n";
+        cout << "=============================\n";
+        choice = _getch();
+        switch (choice) {
+            case '1': // Tìm kiếm
+                quanlyTraTu();
+                break;
+            case '2': // Thêm từ
+                quanlyThemTuMoi();
+                break;
+            case '3': // Xóa từ
+                quanlyXoaTu();
+                break;
+            case '4': // Sửa từ
+                quanlySuaTu();
+                break;
+            case '0':
+                currentUser = nullptr;
+                cout << "Đăng xuất.\n";
+                return;
+            default:
+                cout << "Lựa chọn không hợp lệ.\n";
+                break;
+        }
+    } while(1);
+}
+
+void UngDung::run() {
+    char choice;
+    int check = 1;
+    while(check) {
+        cout << "\n===== TU DIEN ANH - VIET =====\n";
+        cout << "1. Đăng nhập\n";
+        cout << "2. Đăng ký\n";
+        cout << "0. Đóng chương trình\n";
+        choice = _getch();
+        switch (choice) {
+            case '1':
+                if(signin()) {
+                    if(currentUser->isAdmin()) quanlyHanhDongAdmin();
+                    else quanlyHanhDongUser();
+                }
+                break;
+            case '2':
+                if(signup()) {
+                    if(currentUser->isAdmin()) quanlyHanhDongAdmin();
+                    else quanlyHanhDongUser();
+                }
+                break;
+            case '0':
+                check = 0;
+                cout << "Đóng chương trình.\n";
+                break;
+        }
+    }
+}
