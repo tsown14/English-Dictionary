@@ -45,6 +45,10 @@ string User::getEmail() {
     return email;
 }
 
+const list<string>& User::getLichSuTimKiem() {
+    return lichsuTimKiem;
+}
+
 void User::setUsername(const string& username) {
     this->username = username;
 }
@@ -69,6 +73,36 @@ bool User::authenticate(const string& password) {
     return this->password == password;
 }
 
+void User::HienThiThongTin() {
+
+}
+
+bool User::changePassword(const string& oldPassword, const string& newPassword) {
+    if(authenticate(oldPassword)) {
+        password = newPassword;
+        return true;
+    }
+    return false;
+}
+
+void User::themvaoLichSu(const string& tu) {
+    lichsuTimKiem.remove(tu);
+    if(lichsuTimKiem.size() == 10) lichsuTimKiem.pop_back();
+    lichsuTimKiem.push_front(tu);
+}
+
+void User::hienthiLichSu() {
+    cout << "LỊCH SỬ TÌM KIẾM\n";
+    if(lichsuTimKiem.size() == 0) {
+        cout << "Lịch sử tìm kiếm trống.\n";
+        return;
+    }
+    int i = 1;
+    for(string tu : lichsuTimKiem) {
+        cout << i++ << ". " << tu << "\n";
+    }
+}
+
 RegularUser::RegularUser(const string& username, const string& password, const string& fullname, const string& email):User(username, password, fullname, email) {
 
 }
@@ -81,6 +115,14 @@ bool RegularUser::isAdmin() {
     return false;
 }
 
+void RegularUser::HienThiThongTin() {
+    cout << "THÔNG TIN CÁ NHÂN\n";
+    cout << "User:\n";
+    cout << "Username: " << username << "\n";
+    cout << "Fullname: " << fullname << "\n";
+    cout << "Email: " << email << "\n";    
+}
+
 Admin::Admin(const string& username, const string& password, const string& fullname, const string& email):User(username, password, fullname, email) {
 
 }
@@ -91,4 +133,12 @@ Admin::~Admin() {
 
 bool Admin::isAdmin() {
     return true;
+}
+
+void Admin::HienThiThongTin() {
+    cout << "THÔNG TIN CÁ NHÂN\n";
+    cout << "Admin:\n";
+    cout << "Username: " << username << "\n";
+    cout << "Fullname: " << fullname << "\n";
+    cout << "Email: " << email << "\n";    
 }
