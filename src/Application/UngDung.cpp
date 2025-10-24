@@ -20,7 +20,7 @@ bool validateUsername(const string& username) {
 
 bool validatePassword(const string& password) {
     if(password == "" || password.size() < 8) {
-        cout << "Không đủ độ dài quy định.\n";
+        cout << "Lỗi: Không đủ độ dài quy định.\n";
         return false;
     }
     int c1 = 0, c2 = 0;
@@ -28,12 +28,12 @@ bool validatePassword(const string& password) {
         if(isalpha(c)) c1 = 1;
         else if(isdigit(c)) c2 = 1;
         else {
-            cout << "Password chỉ được chứa chữ cái và chữ số.\n";
+            cout << "Lỗi: Password chỉ được chứa chữ cái và chữ số.\n";
             return false;
         }
     }
     if(c1 == 0 || c2 == 0) {
-        cout << "Password phải chứa cả chữ cái và chữ số.\n";
+        cout << "Lỗi: Password phải chứa cả chữ cái và chữ số.\n";
         return false;
     }
     return true;
@@ -49,7 +49,20 @@ UngDung::~UngDung() {
     for(auto [key, user_ptr] : users) {
         if(user_ptr->isAdmin()) fo << "Admin-";
         else fo << "User-";
-        fo << user_ptr->getUsername() << '-' << user_ptr->getPassword() << '-' << user_ptr->getFullname() << '-' << user_ptr->getEmail() << "\n";
+        fo << user_ptr->getUsername() << '-' << user_ptr->getPassword() << '-' << user_ptr->getFullname() << '-' << user_ptr->getEmail() << '-';
+        const auto& history = user_ptr->getLichSuTimKiem();
+        auto it = history.begin();
+        if(!history.empty()) {
+            while(1) {
+                fo << *it;
+                if(++it == history.end()) {
+                    fo << "\n";
+                    break;
+                }
+                fo << ",";
+            }
+        } 
+        else fo << "\n";
         delete user_ptr;
     }
     fo.close();
@@ -64,16 +77,25 @@ bool UngDung::loadUsers(const string& UsersFileName) {
         string part;
         stringstream ss(line);
         while(getline(ss, part, '-')) parts.push_back(part);
-        if(parts.size() == 5) {
-            string username = parts[1];
-            string password = parts[2];
-            string fullname = parts[3];
-            string email = parts[4];
-            User* u;
-            if(parts[0] == "Admin") u = new Admin(username, password, fullname, email);
-            else if(parts[0] == "User") u = new RegularUser(username, password, fullname, email);
-            users[u->getUsername()] = u;
+        User* u = nullptr;
+        string username = parts[1];
+        string password = parts[2];
+        string fullname = parts[3];
+        string email = parts[4];
+        if(parts[0] == "Admin") u = new Admin(username, password, fullname, email);
+        else if(parts[0] == "User") u = new RegularUser(username, password, fullname, email);
+
+        if(parts.size() == 6) {
+            vector<string> words;
+            string tu;
+            stringstream ss1(parts[5]);
+            while(getline(ss1, tu, ',')) words.push_back(tu);
+            for(int i = words.size() - 1; i >= 0; i--) {
+                u->themvaoLichSu(words[i]);
+            }
         }
+
+        users[u->getUsername()] = u;
     }
     fi.close();
     return true;
@@ -123,7 +145,10 @@ void UngDung::quanlyTraTu() {
     if(p == nullptr) {
         cout << "Không tồn tại từ trong từ điển!\n";
     }
-    else tudien.HienThiTu(p);
+    else {
+        currentUser->themvaoLichSu(tu);
+        tudien.HienThiTu(p);
+    }
 }
 
 void UngDung::quanlyThemTuMoi() {
@@ -216,19 +241,54 @@ void UngDung::quanlySuaTu() {
     }
 }
 
+bool validateNewPassword(const string& newPassword, const string& confirmPassword) {
+    if(newPassword == confirmPassword) return true;
+    cout << "Lỗi: Mật khẩu mới không chính xác.\n";
+    return false;
+}
+
+void UngDung::quanlyDoiMatKhau() {
+    cout << "ĐỔI MẬT KHẨU\n";
+    string oldPassword, newPassword, confirmPassword;
+    cout << "Nhập mật khẩu cũ: "; getline(cin, oldPassword);
+    do {
+        cout << "Nhập mật khẩu mới: "; getline(cin, newPassword);
+    } while(!validatePassword(newPassword));
+    
+    do {
+        cout << "Xác nhận mật khẩu mới: "; getline(cin, confirmPassword);
+    } while(!validateNewPassword(newPassword, confirmPassword));
+    
+    if(currentUser->changePassword(oldPassword, newPassword)) {
+        cout << "Đổi mật khẩu thành công.\n";
+    }
+    else cout << "Lỗi: Mật khẩu cũ không chính xác.\n";
+}
+
 void UngDung::quanlyHanhDongUser() {
     char choice;
     do {
         cout << "\n===== TỪ ĐIỂN ANH - VIỆT =====\n";
         cout << "1. Tra từ\n";
+        cout << "2. Lịch sử tìm kiếm\n";
+        cout << "3. Thông tin cá nhân\n";
+        cout << "4. Đổi mật khẩu\n";
         cout << "0. Đăng xuất\n";
         cout << "=============================\n";
         choice = _getch();
         switch (choice) {
-            case '1': { // Tìm kiếm
+            case '1':
                 quanlyTraTu();
                 break;
-            }
+            case '2':
+                currentUser->hienthiLichSu();
+                break;
+            case '3':
+                currentUser->HienThiThongTin();
+                break;
+            case '4':
+                quanlyDoiMatKhau();
+                break;
             case '0':
                 currentUser = nullptr;
                 cout << "Đăng xuất.\n";
@@ -248,6 +308,9 @@ void UngDung::quanlyHanhDongAdmin() {
         cout << "2. Thêm từ\n";
         cout << "3. Xóa từ\n";
         cout << "4. Sửa từ\n";
+        cout << "5. Lịch sử tìm kiếm\n";
+        cout << "6. Thông tin cá nhân\n";
+        cout << "7. Đổi mật khẩu\n";
         cout << "0. Đăng xuất\n";
         cout << "=============================\n";
         choice = _getch();
@@ -263,6 +326,15 @@ void UngDung::quanlyHanhDongAdmin() {
                 break;
             case '4': // Sửa từ
                 quanlySuaTu();
+                break;
+            case '5':
+                currentUser->hienthiLichSu();
+                break;
+            case '6':
+                currentUser->HienThiThongTin();
+                break;
+            case '7':
+                quanlyDoiMatKhau();
                 break;
             case '0':
                 currentUser = nullptr;

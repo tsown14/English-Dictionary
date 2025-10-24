@@ -22,6 +22,7 @@ private:
     void quanlyThemTuMoi();
     void quanlyXoaTu();
     void quanlySuaTu();
+    void quanlyDoiMatKhau();
 public:
     UngDung(const string&, const string&);
     ~UngDung();
