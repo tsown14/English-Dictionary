@@ -138,16 +138,48 @@ bool UngDung::signup() {
 }
 
 void UngDung::quanlyTraTu() {
-    string tu;
-    cout << "Nhap tu can tra: ";
-    getline(cin, tu);
-    Word* p = tudien.TimKiem(tu);
-    if(p == nullptr) {
-        cout << "Không tồn tại từ trong từ điển!\n";
-    }
-    else {
-        currentUser->themvaoLichSu(tu);
-        tudien.HienThiTu(p);
+    Word* currentWord = nullptr;
+    int pos = 0;
+    string input = "";
+
+    while(1) {
+        vector<string> listWords = tudien.CapNhatDanhSachTu(input, pos, currentWord);
+        if(listWords.size() == 0) cout << "Không có trong từ điển.\n";
+        else {
+            for(string word : listWords) {
+                cout << word;
+                if(word == currentWord->getTu()) cout << "*";
+                cout << "\n";
+            }
+        }
+        cout << "Nhập từ cần tra: " << input << "\n";
+        int keycode = _getch();
+        switch(keycode) {
+        case 8: // Backspace
+            if (input.size() > 0) {
+                input.pop_back();
+                pos = 0;
+            }
+            break;
+        case 13: // Enter
+            if(currentWord != nullptr) {
+                tudien.HienThiTu(currentWord);
+            }
+            return;
+        case 224: // Phím mũi tên
+            switch (_getch()) {
+            case 72: if(pos > 0) pos--; break; // Mũi tên lên
+            case 80: if(currentWord != nullptr) pos++; break; // Mũi tên xuống
+            }
+            break;
+        default:
+            if(isalpha(keycode)) {
+                char c = tolower(keycode);
+                input.push_back(c);
+                pos = 0;
+            }
+            break;
+        }
     }
 }
 

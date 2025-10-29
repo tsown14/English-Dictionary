@@ -144,6 +144,23 @@ Word* Dictionary::XoaTuAVL(Word* root, const string& input) {
     return BalanceNode(root);
 }
 
+void Dictionary::CapNhatDanhSachTuAVL(Word* root, const string& input, int& pos, int& count, Word*& currentWord, vector<string>& listWords) {
+    if(root == nullptr || count >= 10) return;
+    CapNhatDanhSachTuAVL(root->getLeft(), input, pos, count, currentWord, listWords);
+    if(count >= 10) return;
+
+    int k = input.size();
+    if(input == "" || (root->getTu()).substr(0, k) == input) {
+        if(pos <= 0) {
+            if(count == 0) currentWord = root;
+            listWords.push_back(root->getTu());
+            count++;
+        }
+        pos--;
+    }
+    CapNhatDanhSachTuAVL(root->getRight(), input, pos, count, currentWord, listWords);
+}
+
 void Dictionary::GiaiPhongAVL(Word* root) {
     if(root == nullptr) return;
     GiaiPhongAVL(root->getLeft());
@@ -246,6 +263,22 @@ bool Dictionary::ThemTuMoi(string& tu, const string& loai, const string& phienam
     int index = TapTuDien(p->getTu());
     hashtable[index] = ThemVaoAVL(hashtable[index], p);
     return true;
+}
+
+vector<string> Dictionary::CapNhatDanhSachTu(const string& input, int pos, Word*& currentWord) {
+    int count = 0;
+    int tempPos = pos;
+    vector<string> listWords;
+    if(input == "") {
+    	for(int i = 0; i < 26 && count < 10; i++) {
+        	CapNhatDanhSachTuAVL(hashtable[i], input, tempPos, count, currentWord, listWords);
+    	}
+	}
+	else {
+		int index = TapTuDien(input);
+		CapNhatDanhSachTuAVL(hashtable[index], input, tempPos, count, currentWord, listWords);
+	}
+    return listWords;
 }
 
 void Dictionary::HienThiTu(Word* p) {
