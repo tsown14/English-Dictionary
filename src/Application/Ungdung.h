@@ -11,6 +11,7 @@ private:
     Dictionary tudien;
     map<string, User*> users;
     User* currentUser;
+    
     bool loadUsers(const string&);
     bool signin();
     bool signup();    

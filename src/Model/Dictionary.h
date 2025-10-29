@@ -3,6 +3,7 @@
 
 #include "Word.h"
 #include <iostream>
+#include <vector>
 using namespace std;
 
 class Dictionary {
@@ -21,6 +22,7 @@ private:
     void DemSoTuAVL(Word*, int&);
     Word* TimNhoNhat(Word*);
     Word* XoaTuAVL(Word*, const string&);
+    void CapNhatDanhSachTuAVL(Word*, const string&, int&, int&, Word*&, vector<string>&);
     void GiaiPhongAVL(Word*);
     void cleanUp();
     bool docFile(const string&);
@@ -34,6 +36,7 @@ public:
     bool XoaTu(const string&);
     bool SuaTu(const string&, const string&, const string&, const string&, const string&);
     bool ThemTuMoi(string&, const string&, const string&, const string&, const string&);
+    vector<string> CapNhatDanhSachTu(const string&, int, Word*&);
     void HienThiTu(Word*);
 };
 
