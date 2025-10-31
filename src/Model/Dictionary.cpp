@@ -224,7 +224,7 @@ Word* Dictionary::TimKiem(const string& input) {
 
 int Dictionary::DemSoTu() {
     int count = 0;
-    for(int i = 0; i < 16; i++) {
+    for(int i = 0; i < 26; i++) {
         DemSoTuAVL(hashtable[i], count);
     }
     return count;
