@@ -9,6 +9,7 @@
 #include <memory>
 #include <algorithm>
 #include <cmath>
+#include <list>
 
 using namespace std;
 using namespace sf;
@@ -107,6 +108,26 @@ public:
     void draw(RenderTarget& rt);
 };
 
+// Login screen
+class LoginScreen {
+    const Font& f;
+    RectangleShape panel, userBox, passBox, loginBtn;
+    Text title, userLabel, passLabel, loginText, msg;
+    string username, password;
+    bool typingUser, typingPass;
+    bool success;
+    Status status;
+public:
+    function<void(const string&, const string&)> onLogin;
+    
+    LoginScreen(const Font& font);
+    void event(const Event& e, RenderWindow& w);
+    void update(Vector2f m, float dt);
+    void draw(RenderTarget& rt);
+    bool isSuccess() const;
+    void setMessage(const string& m, bool error);
+};
+
 // Menu screen
 class Menu {
     const Font& f;
@@ -131,9 +152,15 @@ class Dict {
     Result res;
     Status st;
     void search();
+    vector<string> suggestions;
+    vector<Text> suggestionText;
+    int sugIndex;
+    string prevInput;
+    string lastShownWord;
 public:
     function<void()> onBack;
     function<void(const string&)> onSearch;
+    function<vector<string>(int&, const string&)> onSuggest;
     Dict(const Font& font);
     void event(const Event& e, RenderWindow& w);
     void update(Vector2f m, float dt);
@@ -197,6 +224,8 @@ public:
     enum Screen { MENU, DICT, FAV, HIST, SETT };
 private:
     Font f;
+    unique_ptr<LoginScreen> login;
+    bool loggedIn;
     unique_ptr<Menu> menu;
     unique_ptr<Dict> dict;
     unique_ptr<Fav> fav;
@@ -206,6 +235,12 @@ private:
 public:
     function<void(const string&)> onSearch;
     function<void()> onClearHist;
+    function<vector<string>(int&, const string&)> onSuggest;
+    function<void()> onAdminAdd;
+    function<void()> onAdminDelete;
+    function<void()> onAdminEdit;
+    function<void()> onAdminChangePassword;
+    function<void(const string&, const string&)> onLogin;
     
     DictionaryUI();
     bool loadFont(const vector<string>& paths);
@@ -216,9 +251,15 @@ public:
     void showNotFound(const string& w, const string& s);
     void setFavs(const vector<string>& words);
     void setHist(const vector<string>& words);
+    void setHist(const list<string>& words);
     void toMenu();
     void toDict();
     Screen getScreen();
+    void setLoginMessage(const string& msg, bool error = true);
+    void setAuthenticated(bool v);
+    bool isAuthenticated() const;
+    void runUser(RenderWindow& window, class Dictionary& dict, class User* currentUser);
+    void runAdmin(RenderWindow& window, class Dictionary& dict, class User* currentUser);
 };
 
 #endif

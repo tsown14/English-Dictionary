@@ -4,13 +4,19 @@
 #include "User.h"
 #include "../Model/Word.h"
 #include "../Model/Dictionary.h"
+#include <SFML/Graphics.hpp>
+#include "../View/DictionaryUI.h"
 #include <map>
+using namespace sf;
 
 class UngDung {
 private:
     Dictionary tudien;
     map<string, User*> users;
     User* currentUser;
+
+    DictionaryUI ui;
+    RenderWindow window;
     
     bool loadUsers(const string&);
     bool signin();
@@ -19,7 +25,7 @@ private:
     void quanlyHanhDongUser();
     void quanlyHanhDongAdmin();
 
-    void quanlyTraTu();
+    vector<string> quanlyTraTu(int pos, const string& input);
     void quanlyThemTuMoi();
     void quanlyXoaTu();
     void quanlySuaTu();
