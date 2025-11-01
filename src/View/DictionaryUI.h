@@ -79,6 +79,7 @@ public:
     void setFocus(bool f);
     bool click(Vector2f p);
     string get();
+    void set(const string& s);
     void clear();
 };
 
@@ -157,6 +158,7 @@ class Dict {
     int sugIndex;
     string prevInput;
     string lastShownWord;
+    string currentWord;
 public:
     function<void()> onBack;
     function<void(const string&)> onSearch;

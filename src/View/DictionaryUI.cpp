@@ -253,6 +253,11 @@ string Input::get() {
     return txt; 
 }
 
+void Input::set(const string& s) {
+    txt = s;
+    t.setString(txt);
+}
+
 void Input::clear() { 
     txt.clear(); 
     t.setString(""); 
@@ -617,7 +622,7 @@ void Menu::draw(RenderTarget& rt) {
 }
 
 // ============ DICT ============
-Dict::Dict(const Font& font) 
+Dict::Dict(const Font& font)
     : f(font), 
       inp(f, "Nhập từ tiếng Anh cần tra...", 50,160,800,65),
       sb(f, "🔍 Tìm Kiếm", 880,160,300,65, Theme::ACCENT, Theme::HOVER),
@@ -634,6 +639,7 @@ Dict::Dict(const Font& font)
     prevInput = "";
     suggestions.assign(10, string());
     suggestionText.clear();
+    currentWord = "";
     for (int i = 0; i < 10; ++i) {
         Text tt;
         tt.setFont(f);
@@ -656,43 +662,24 @@ void Dict::event(const Event& e, RenderWindow& w) {
         if(e.key.code == Keyboard::Enter) search();
         if(e.key.code == Keyboard::Escape && onBack) onBack();
         if(e.key.code == Keyboard::Up) {
-            if(suggestions.size() > 0) {
-                if(sugIndex > 0) sugIndex--;
-                if(!suggestions[sugIndex].empty()) {
-                    inp.clear();
-                    for(char c : suggestions[sugIndex]) inp.add(c);
-                }
-            }
-            if(!suggestions.empty() && !suggestions[0].empty()) {
-                sugIndex = 0;
-                inp.clear();
-                for(char c : suggestions[0]) inp.add(c);
-                // nếu muốn hiển thị kết quả ngay khi chọn, bỏ comment dòng dưới
-                // search();
+            if(!suggestions.empty()) {
+                sugIndex = max(0, sugIndex - 1);
+                if(!suggestions[sugIndex].empty()) currentWord = suggestions[sugIndex];
             }
         }
         if(e.key.code == Keyboard::Down) {
-            if(suggestions.size() > 0) {
-                if(sugIndex < (int)suggestions.size()-1) sugIndex++;
-                if(!suggestions[sugIndex].empty()) {
-                    inp.clear();
-                    for(char c : suggestions[sugIndex]) inp.add(c);
-                }
-            }
-            if(!suggestions.empty() && !suggestions[0].empty()) {
-                sugIndex = 0;
-                inp.clear();
-                for(char c : suggestions[0]) inp.add(c);
-                // search();
+            if(!suggestions.empty()) {
+                sugIndex = min((int)suggestions.size()-1, sugIndex + 1);
+                if(!suggestions[sugIndex].empty()) currentWord = suggestions[sugIndex];
             }
         }
     }
     
     if(e.type == Event::MouseButtonPressed && e.mouseButton.button == Mouse::Left) {
         auto p = w.mapPixelToCoords({e.mouseButton.x, e.mouseButton.y});
-        if(sb.click(p)) { 
-            sb.press(); 
-            search(); 
+        if(sb.click(p)) {
+            sb.press();
+            search();
         }
         if(bb.click(p)) { 
             bb.press(); 
@@ -710,31 +697,33 @@ void Dict::update(Vector2f m, float dt) {
     st.update(dt);
     string cur = inp.get();
     if (cur != prevInput) {
+        res.hide();
+        lastShownWord.clear();
         prevInput = cur;
-        // request suggestions from owner (UngDung) via callback
+        if(cur.empty()) {
+            suggestions.assign(10, string());
+            for (int i = 0; i < 10; ++i) suggestionText[i].setString("");
+            sugIndex = 0;
+            currentWord = "";
+            return;
+        }
         if(onSuggest) {
             int posRef = sugIndex;
             auto reslist = onSuggest(posRef, cur);
             suggestions.assign(10, string());
-            for (size_t i = 0; i < reslist.size() && i < 10; ++i) suggestions[i] = reslist[i];
-            sugIndex = max(0, min(9, posRef));
+            for(size_t i = 0; i < reslist.size() && i < 10; ++i) suggestions[i] = reslist[i];
             for (int i = 0; i < 10; ++i) {
                 suggestionText[i].setString(toUTF8(suggestions[i]));
                 suggestionText[i].setPosition(70.f, 235.f + i * 32.f);
             }
-        } else {
-            suggestions.assign(10, string());
-            for (int i = 0; i < 10; ++i) suggestionText[i].setString("");
+            sugIndex = 0;
+            if(!suggestions[sugIndex].empty()) currentWord = suggestions[sugIndex];
+            else currentWord = inp.get();
         }
     }
 }
 
 void Dict::draw(RenderTarget& rt) {
-    string curInput = inp.get();
-    if(!lastShownWord.empty() && curInput != lastShownWord) {
-        res.hide();
-        lastShownWord.clear();
-    }
     RectangleShape bg({1280,800}); 
     bg.setFillColor(Theme::BG); 
     rt.draw(bg);
@@ -779,12 +768,11 @@ void Dict::draw(RenderTarget& rt) {
 }
 
 void Dict::search() {
-    string txt = inp.get();
-    if(txt.empty()) { 
-        res.hide(); 
+    if(currentWord.empty()) { 
+        res.hide();
         return; 
     }
-    if(onSearch) onSearch(txt);
+    if(onSearch) onSearch(currentWord);
 }
 
 void Dict::showResult(const string& ww, const string& pp, const string& dd, const string& ee) {
@@ -1177,7 +1165,7 @@ void DictionaryUI::runAdmin(RenderWindow& window, Dictionary& dict, User* curren
 {
     if (this->dict) {
         this->dict->onSuggest = [this](int& pos, const string& s) {
-            if (onSuggest) return onSuggest(pos, s);
+            if(onSuggest) return onSuggest(pos, s);
             return vector<string>();
         };
     }
