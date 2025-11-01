@@ -1,5 +1,7 @@
 // DictionaryUI.cpp
 #include "DictionaryUI.h"
+#include "../Model/Dictionary.h"
+#include "../Application/User.h"
 
 namespace Theme {
     Color BG{245,247,250}, ACCENT{79,70,229}, HOVER{99,102,241}, TEXT{30,41,59},
@@ -251,6 +253,11 @@ string Input::get() {
     return txt; 
 }
 
+void Input::set(const string& s) {
+    txt = s;
+    t.setString(txt);
+}
+
 void Input::clear() { 
     txt.clear(); 
     t.setString(""); 
@@ -295,7 +302,7 @@ void Result::show(const string& word, const string& phonetic, const string& def,
     d.setString(toUTF8(def));
     e.setString(toUTF8(ex));
     vis = true;
-    anim = 0;
+    anim = 1.0f;
 }
 
 void Result::hide() { 
@@ -375,6 +382,175 @@ void Status::draw(RenderTarget& rt) {
     }
 }
 
+LoginScreen::LoginScreen(const Font& font) : f(font), status(f, 450, 600) {
+    RectangleShape bg({1280, 800});
+    bg.setFillColor(Color(15, 23, 42));
+    
+    title.setFont(f);
+    title.setString("Welcome Back");
+    title.setCharacterSize(48);
+    title.setFillColor(Color::White);
+    title.setPosition(580, 180);
+    
+    Text subtitle;
+    subtitle.setFont(f);
+    subtitle.setString("Please login to continue");
+    subtitle.setCharacterSize(18);
+    subtitle.setFillColor(Color(148, 163, 184));
+    subtitle.setPosition(580, 240);
+    
+    userLabel.setFont(f);
+    userLabel.setString("Username");
+    userLabel.setCharacterSize(16);
+    userLabel.setFillColor(Color(203, 213, 225));
+    userLabel.setPosition(440, 310);
+    
+    passLabel.setFont(f);
+    passLabel.setString("Password");
+    passLabel.setCharacterSize(16);
+    passLabel.setFillColor(Color(203, 213, 225));
+    passLabel.setPosition(440, 410);
+
+    userBox.setSize({400, 50});
+    userBox.setPosition(440, 340);
+    userBox.setFillColor(Color(30, 41, 59));
+    userBox.setOutlineThickness(2);
+    userBox.setOutlineColor(Color(51, 65, 85));
+    
+    passBox.setSize({400, 50});
+    passBox.setPosition(440, 440);
+    passBox.setFillColor(Color(30, 41, 59));
+    passBox.setOutlineThickness(2);
+    passBox.setOutlineColor(Color(51, 65, 85));
+
+    loginBtn.setSize({400, 55});
+    loginBtn.setPosition(440, 530);
+    loginBtn.setFillColor(Color(99, 102, 241));
+
+    loginText.setFont(f);
+    loginText.setString("Sign In");
+    loginText.setCharacterSize(20);
+    loginText.setFillColor(Color::White);
+    loginText.setStyle(Text::Bold);
+    loginText.setPosition(610, 546);
+    
+    typingUser = typingPass = false;
+    success = false;
+}
+
+void LoginScreen::event(const Event& e, RenderWindow& w) {
+    if (e.type == Event::MouseButtonPressed) {
+        Vector2f m = w.mapPixelToCoords(Mouse::getPosition(w));
+        
+        bool wasTypingUser = typingUser;
+        bool wasTypingPass = typingPass;
+        
+        typingUser = userBox.getGlobalBounds().contains(m);
+        typingPass = passBox.getGlobalBounds().contains(m);
+        
+        if(typingUser != wasTypingUser) {
+            userBox.setOutlineColor(typingUser ? Color(99, 102, 241) : Color(51, 65, 85));
+            userBox.setOutlineThickness(typingUser ? 2 : 2);
+        }
+        if(typingPass != wasTypingPass) {
+            passBox.setOutlineColor(typingPass ? Color(99, 102, 241) : Color(51, 65, 85));
+            passBox.setOutlineThickness(typingPass ? 2 : 2);
+        }
+        
+        if(loginBtn.getGlobalBounds().contains(m)) {
+            if (onLogin) onLogin(username, password);
+        }
+    } 
+    else if (e.type == Event::TextEntered) {
+        if(typingUser) {
+            if(e.text.unicode == '\b' && !username.empty())
+                username.pop_back();
+            else if(e.text.unicode >= 32 && e.text.unicode <= 126)
+                username += static_cast<char>(e.text.unicode);
+        } 
+        else if(typingPass) {
+            if(e.text.unicode == '\b' && !password.empty())
+                password.pop_back();
+            else if(e.text.unicode >= 32 && e.text.unicode <= 126)
+                password += static_cast<char>(e.text.unicode);
+        }
+    }
+    else if(e.type == Event::KeyPressed && e.key.code == Keyboard::Enter) {
+        if(onLogin) onLogin(username, password);
+    }
+}
+
+void LoginScreen::update(Vector2f, float dt) {
+    status.update(dt);
+}
+
+void LoginScreen::draw(RenderTarget& rt) {
+    RectangleShape bg({1280, 800});
+    bg.setFillColor(Color(15, 23, 42));
+    rt.draw(bg);
+    
+    RectangleShape panel({500, 480});
+    panel.setPosition(390, 160);
+    panel.setFillColor(Color(30, 41, 59));
+    panel.setOutlineThickness(1);
+    panel.setOutlineColor(Color(51, 65, 85));
+    rt.draw(panel);
+    
+    CircleShape deco1(120);
+    deco1.setPosition(-60, -60);
+    deco1.setFillColor(Color(99, 102, 241, 20));
+    rt.draw(deco1);
+    
+    CircleShape deco2(150);
+    deco2.setPosition(1150, 650);
+    deco2.setFillColor(Color(236, 72, 153, 15));
+    rt.draw(deco2);
+    
+    Text welcomeText;
+    welcomeText.setFont(f);
+    welcomeText.setString("Welcome Back");
+    welcomeText.setCharacterSize(42);
+    welcomeText.setFillColor(Color::White);
+    welcomeText.setStyle(Text::Bold);
+    welcomeText.setPosition(490, 200);
+    rt.draw(welcomeText);
+    
+    Text subtitleText;
+    subtitleText.setFont(f);
+    subtitleText.setString(toUTF8("Vui lòng dăng nhập để tiếp tục"));
+    subtitleText.setCharacterSize(16);
+    subtitleText.setFillColor(Color(148, 163, 184));
+    subtitleText.setPosition(530, 250);
+    rt.draw(subtitleText);
+    
+    rt.draw(userLabel);
+    rt.draw(passLabel);
+    rt.draw(userBox);
+    rt.draw(passBox);
+    rt.draw(loginBtn);
+    rt.draw(loginText);
+
+    Text userTxt(username, f, 18);
+    userTxt.setFillColor(Color::White);
+    userTxt.setPosition(460, 352);
+    rt.draw(userTxt);
+    
+    string masked(password.size(), '*');
+    Text passTxt(masked, f, 18);
+    passTxt.setFillColor(Color::White);
+    passTxt.setPosition(460, 452);
+    rt.draw(passTxt);
+    
+    status.draw(rt);
+}
+
+bool LoginScreen::isSuccess() const { return success; }
+
+void LoginScreen::setMessage(const string& m, bool error) {
+    if(error) status.error(m);
+    else status.success(m);
+}
+
 // ============ MENU ============
 Menu::Menu(const Font& font) : f(font), fade(0) {
     t1.setFont(f);
@@ -446,12 +622,12 @@ void Menu::draw(RenderTarget& rt) {
 }
 
 // ============ DICT ============
-Dict::Dict(const Font& font) 
+Dict::Dict(const Font& font)
     : f(font), 
       inp(f, "Nhập từ tiếng Anh cần tra...", 50,160,800,65),
       sb(f, "🔍 Tìm Kiếm", 880,160,300,65, Theme::ACCENT, Theme::HOVER),
       bb(f, "← Quay Lại", 50,50,160,55, Theme::LIGHT, Color(148,163,184)),
-      res(f, 50,250,1180,500),
+      res(f, 50,230,1180,500),
       st(f, 50,760) {
     title.setFont(f);
     title.setString(toUTF8("Từ Điển Tiếng Anh"));
@@ -459,6 +635,20 @@ Dict::Dict(const Font& font)
     title.setFillColor(Theme::ACCENT);
     title.setStyle(Text::Bold);
     title.setPosition(230,58);
+    sugIndex = 0;
+    prevInput = "";
+    suggestions.assign(10, string());
+    suggestionText.clear();
+    currentWord = "";
+    for (int i = 0; i < 10; ++i) {
+        Text tt;
+        tt.setFont(f);
+        tt.setCharacterSize(20);
+        tt.setFillColor(Theme::TEXT);
+        // vị trí mặc định (bắt đầu dưới input, cách đều 32px)
+        tt.setPosition(70.f, 235.f + i * 32.f);
+        suggestionText.push_back(tt);
+    }
 }
 
 void Dict::event(const Event& e, RenderWindow& w) {
@@ -471,12 +661,30 @@ void Dict::event(const Event& e, RenderWindow& w) {
         if(e.key.code == Keyboard::BackSpace) inp.del();
         if(e.key.code == Keyboard::Enter) search();
         if(e.key.code == Keyboard::Escape && onBack) onBack();
+        if(e.key.code == Keyboard::Up) {
+            if(!suggestions.empty()) {
+                sugIndex = max(0, sugIndex - 1);
+                if(!suggestions[sugIndex].empty()) currentWord = suggestions[sugIndex];
+            }
+        }
+        if(e.key.code == Keyboard::Down) {
+            if(!suggestions.empty()) {
+                sugIndex = min((int)suggestions.size()-1, sugIndex + 1);
+                if(!suggestions[sugIndex].empty()) currentWord = suggestions[sugIndex];
+            }
+        }
     }
     
     if(e.type == Event::MouseButtonPressed && e.mouseButton.button == Mouse::Left) {
         auto p = w.mapPixelToCoords({e.mouseButton.x, e.mouseButton.y});
-        if(sb.click(p)) { sb.press(); search(); }
-        if(bb.click(p)) { bb.press(); if(onBack) onBack(); }
+        if(sb.click(p)) {
+            sb.press();
+            search();
+        }
+        if(bb.click(p)) { 
+            bb.press(); 
+            if(onBack) onBack(); 
+        }
         inp.setFocus(inp.click(p));
     }
 }
@@ -487,6 +695,32 @@ void Dict::update(Vector2f m, float dt) {
     bb.update(m, dt);
     res.update(dt);
     st.update(dt);
+    string cur = inp.get();
+    if (cur != prevInput) {
+        res.hide();
+        lastShownWord.clear();
+        prevInput = cur;
+        if(cur.empty()) {
+            suggestions.assign(10, string());
+            for (int i = 0; i < 10; ++i) suggestionText[i].setString("");
+            sugIndex = 0;
+            currentWord = "";
+            return;
+        }
+        if(onSuggest) {
+            int posRef = sugIndex;
+            auto reslist = onSuggest(posRef, cur);
+            suggestions.assign(10, string());
+            for(size_t i = 0; i < reslist.size() && i < 10; ++i) suggestions[i] = reslist[i];
+            for (int i = 0; i < 10; ++i) {
+                suggestionText[i].setString(toUTF8(suggestions[i]));
+                suggestionText[i].setPosition(70.f, 235.f + i * 32.f);
+            }
+            sugIndex = 0;
+            if(!suggestions[sugIndex].empty()) currentWord = suggestions[sugIndex];
+            else currentWord = inp.get();
+        }
+    }
 }
 
 void Dict::draw(RenderTarget& rt) {
@@ -507,19 +741,44 @@ void Dict::draw(RenderTarget& rt) {
     bb.draw(rt);
     inp.draw(rt);
     sb.draw(rt);
+    RectangleShape sugBox({800.f, 10 * 32.f});
+    sugBox.setPosition(50.f, 232.f);
+    sugBox.setFillColor(Color(255,255,255,200));
+    sugBox.setOutlineThickness(1);
+    sugBox.setOutlineColor(Theme::BORDER);
+    rt.draw(sugBox);
+
+    for(int i = 0; i < 10; ++i) {
+        if(i == sugIndex && !suggestions[i].empty()) {
+            RectangleShape hl({780.f, 28.f});
+            hl.setPosition(60.f, 236.f + i * 32.f);
+            Color hc = Theme::ACCENT;
+            hc.a = 25;
+            hl.setFillColor(hc);
+            rt.draw(hl);
+            suggestionText[i].setFillColor(Theme::ACCENT);
+        } 
+        else {
+            suggestionText[i].setFillColor(Theme::TEXT);
+        }
+        rt.draw(suggestionText[i]);
+    }
     res.draw(rt);
     st.draw(rt);
 }
 
 void Dict::search() {
-    string txt = inp.get();
-    if(txt.empty()) { res.hide(); return; }
-    if(onSearch) onSearch(txt);
+    if(currentWord.empty()) { 
+        res.hide();
+        return; 
+    }
+    if(onSearch) onSearch(currentWord);
 }
 
 void Dict::showResult(const string& ww, const string& pp, const string& dd, const string& ee) {
     res.show(ww, pp, dd, ee);
     st.success("Tìm thấy kết quả");
+    lastShownWord = ww;
 }
 
 void Dict::showNotFound(const string& ww, const string& ss) {
@@ -714,7 +973,26 @@ void Sett::draw(RenderTarget& rt) {
 }
 
 // ============ MAIN UI ============
-DictionaryUI::DictionaryUI() : scr(MENU) {}
+DictionaryUI::DictionaryUI() {
+    loadFont({
+        "C:/Windows/Fonts/arial.ttf",
+        "C:/Windows/Fonts/segoeui.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        "/System/Library/Fonts/Supplemental/Arial.ttf",
+        "arial.ttf"
+    });
+    login = make_unique<LoginScreen>(f);
+    loggedIn = false;
+    login->onLogin = [this](const string& u, const string& p) {
+        if (onLogin) onLogin(u,p);
+    };
+    menu = make_unique<Menu>(f);
+    dict = make_unique<Dict>(f);
+    fav  = make_unique<Fav>(f);
+    hist = make_unique<Hist>(f);
+    sett = make_unique<Sett>(f);
+    scr = MENU;
+}
 
 bool DictionaryUI::loadFont(const vector<string>& paths) {
     for(const auto& p : paths) {
@@ -751,6 +1029,10 @@ bool DictionaryUI::loadFont(const vector<string>& paths) {
 }
 
 void DictionaryUI::event(const Event& e, RenderWindow& w) {
+    if (!loggedIn) {
+        login->event(e, w);
+        return;
+    }
     switch(scr) {
         case MENU: menu->event(e, w); break;
         case DICT: dict->event(e, w); break;
@@ -761,6 +1043,10 @@ void DictionaryUI::event(const Event& e, RenderWindow& w) {
 }
 
 void DictionaryUI::update(Vector2f m, float dt) {
+    if (!loggedIn) {
+        login->update(m, dt);
+        return;
+    }
     switch(scr) {
         case MENU: menu->update(m, dt); break;
         case DICT: dict->update(m, dt); break;
@@ -771,6 +1057,10 @@ void DictionaryUI::update(Vector2f m, float dt) {
 }
 
 void DictionaryUI::draw(RenderTarget& rt) {
+    if (!loggedIn) {
+        login->draw(rt);
+        return;
+    }
     switch(scr) {
         case MENU: menu->draw(rt); break;
         case DICT: dict->draw(rt); break;
@@ -782,7 +1072,9 @@ void DictionaryUI::draw(RenderTarget& rt) {
 }
 
 void DictionaryUI::showResult(const string& w, const string& p, const string& d, const string& e) {
+    scr = DICT;
     dict->showResult(w, p, d, e);
+    cout << "Found word: " << w << " phienam=" << p << "\n";
 }
 
 void DictionaryUI::showNotFound(const string& w, const string& s) {
@@ -797,6 +1089,13 @@ void DictionaryUI::setHist(const vector<string>& words) {
     hist->setWords(words);
 }
 
+void DictionaryUI::setHist(const list<string>& words) {
+    vector<string> v;
+    v.reserve(words.size());
+    for (const auto& s : words) v.push_back(s);
+    hist->setWords(v);
+}
+
 void DictionaryUI::toMenu() { 
     scr = MENU; 
 }
@@ -808,4 +1107,108 @@ void DictionaryUI::toDict() {
 
 DictionaryUI::Screen DictionaryUI::getScreen() { 
     return scr; 
+}
+
+void DictionaryUI::setLoginMessage(const string& msg, bool error) {
+    if (login) login->setMessage(msg, error);
+}
+void DictionaryUI::setAuthenticated(bool v) { loggedIn = v; }
+bool DictionaryUI::isAuthenticated() const { return loggedIn; }
+
+void DictionaryUI::runUser(RenderWindow& window, Dictionary& dict, User* currentUser)
+{
+    if (this->dict) {
+        this->dict->onSuggest = [this](int& pos, const string& s) {
+            if (onSuggest) return onSuggest(pos, s);
+            return vector<string>();
+        };
+    }
+    setHist(currentUser->getLichSuTimKiem());
+
+    auto prevOnSearch = onSearch;
+    onSearch = [this, &dict, currentUser, prevOnSearch](const string& q) {
+        Word* p = dict.TimKiem(q);
+        if(p) {
+            showResult(p->getTu(), p->getPhienam(), p->getNghia(), p->getVidu());
+            currentUser->themvaoLichSu(q);
+            setHist(currentUser->getLichSuTimKiem());
+        } 
+        else {
+            showNotFound(q, "Vui lòng kiểm tra chính tả hoặc thử từ khác.");
+        }
+        if(prevOnSearch) prevOnSearch(q);
+    };
+
+    Clock clk;
+    while(window.isOpen()) {
+        Event e;
+        while(window.pollEvent(e)) {
+            if (e.type == Event::Closed) return;
+            if (e.type == Event::KeyPressed && e.key.code == Keyboard::Escape) {
+                // logout => return to caller; caller (UngDung) sẽ clear currentUser if needed
+                return;
+            }
+            event(e, window);
+        }
+
+        float dt = clk.restart().asSeconds();
+        Vector2i mp = Mouse::getPosition(window);
+        update(Vector2f((float)mp.x, (float)mp.y), dt);
+
+        window.clear(Color::White);
+        draw(window);
+        window.display();
+    }
+}
+
+void DictionaryUI::runAdmin(RenderWindow& window, Dictionary& dict, User* currentUser)
+{
+    if (this->dict) {
+        this->dict->onSuggest = [this](int& pos, const string& s) {
+            if(onSuggest) return onSuggest(pos, s);
+            return vector<string>();
+        };
+    }
+    setHist(currentUser->getLichSuTimKiem());
+
+    auto prevOnSearch = onSearch;
+    onSearch = [this, &dict, currentUser, prevOnSearch](const string& q) {
+        Word* p = dict.TimKiem(q);
+        if(p) {
+            showResult(p->getTu(), p->getPhienam(), p->getNghia(), p->getVidu());
+            if(currentUser) {
+                currentUser->themvaoLichSu(q);
+                setHist(currentUser->getLichSuTimKiem());
+            }
+        } 
+        else {
+            showNotFound(q, "Vui lòng kiểm tra chính tả hoặc thử từ khác.");
+        }
+        if(prevOnSearch) prevOnSearch(q);
+    };
+
+    Clock clk;
+    while (window.isOpen()) {
+        Event e;
+        while (window.pollEvent(e)) {
+            if (e.type == Event::Closed) return;
+            if (e.type == Event::KeyPressed) {
+                if (e.key.code == Keyboard::Escape) return;
+                // admin hotkeys -> call callbacks if set
+                if (e.key.code == Keyboard::F1 && onAdminAdd) onAdminAdd();
+                if (e.key.code == Keyboard::F2 && onAdminDelete) onAdminDelete();
+                if (e.key.code == Keyboard::F3 && onAdminEdit) onAdminEdit();
+                if (e.key.code == Keyboard::F4 && onAdminChangePassword) onAdminChangePassword();
+            }
+            event(e, window);
+        }
+
+        float dt = clk.restart().asSeconds();
+        Vector2i mp = Mouse::getPosition(window);
+        update(Vector2f((float)mp.x, (float)mp.y), dt);
+
+        window.clear(Color::White);
+        draw(window);
+        window.display();
+    }
 }

@@ -1,8 +1,10 @@
 #include <iostream>
-#include "Application/Ungdung.h"
-#include "Application/User.h"
-#include "Model/Dictionary.h"
-#include "Model/Word.h"
+#include "src/Application/Ungdung.h"
+#include "src/Application/User.h"
+#include "src/Model/Dictionary.h"
+#include "src/Model/Word.h"
+#include <SFML/Graphics.hpp> 
+#include "src/View/DictionaryUI.h"
 
 using namespace std;
 

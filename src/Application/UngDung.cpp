@@ -6,12 +6,10 @@
 
 bool validateUsername(const string& username) {
     if(username.size() < 8) {
-        cout << "Không đủ độ dài quy định.\n";
         return false;
     }
     for(char c : username) {
         if(!isalnum(c)) {
-            cout << "Username chỉ được chứa chữ cái và chữ số.\n";
             return false;
         }
     }
@@ -20,7 +18,6 @@ bool validateUsername(const string& username) {
 
 bool validatePassword(const string& password) {
     if(password == "" || password.size() < 8) {
-        cout << "Lỗi: Không đủ độ dài quy định.\n";
         return false;
     }
     int c1 = 0, c2 = 0;
@@ -28,18 +25,23 @@ bool validatePassword(const string& password) {
         if(isalpha(c)) c1 = 1;
         else if(isdigit(c)) c2 = 1;
         else {
-            cout << "Lỗi: Password chỉ được chứa chữ cái và chữ số.\n";
             return false;
         }
     }
     if(c1 == 0 || c2 == 0) {
-        cout << "Lỗi: Password phải chứa cả chữ cái và chữ số.\n";
         return false;
     }
     return true;
 }
 
 UngDung::UngDung(const string& DictFileName, const string& UsersFileName):tudien(DictFileName), currentUser(nullptr) {
+    ui.loadFont({
+        "C:/Windows/Fonts/arial.ttf",
+        "C:/Windows/Fonts/segoeui.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        "/System/Library/Fonts/Supplemental/Arial.ttf",
+        "arial.ttf"
+    });
     if(!loadUsers(UsersFileName)) cout << "Khong the mo file du lieu users!\n";
     else cout << "Khoi tao thanh cong!\n";
 }
@@ -102,85 +104,113 @@ bool UngDung::loadUsers(const string& UsersFileName) {
 }
 
 bool UngDung::signin() {
-    string username, password;
-    cout << "Username: "; getline(cin, username);
-    cout << "Password: "; getline(cin, password);
-    auto it = users.find(username);
-    if (it != users.end() && it->second->authenticate(password)) {
-        currentUser = it->second;
-        return true;
+    ui.loadFont({
+        "C:/Windows/Fonts/arial.ttf",
+        "C:/Windows/Fonts/segoeui.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        "/System/Library/Fonts/Supplemental/Arial.ttf",
+        "arial.ttf"
+    });
+    string pendingUser, pendingPass;
+    bool submitted = false;
+
+    ui.onLogin = [&](const string& u, const string& p) {
+        pendingUser = u;
+        pendingPass = p;
+        submitted = true;
+    };
+
+    if(!window.isOpen()) window.create(VideoMode(1280, 800), "Đăng nhập");
+    window.setFramerateLimit(60);
+
+    // Xóa message cũ nếu có
+    ui.setLoginMessage("", false);
+
+    while (window.isOpen()) {
+        Event e;
+        while(window.pollEvent(e)) {
+            if(e.type == Event::Closed) {
+                window.close();
+                return false;
+            }
+            ui.event(e, window);
+        }
+
+        float dt = 1.f / 60.f;
+        Vector2i mp = Mouse::getPosition(window);
+        ui.update(Vector2f((float)mp.x, (float)mp.y), dt);
+
+        window.clear(Color(30,30,30));
+        ui.draw(window);
+        window.display();
+
+        if(submitted) {
+            submitted = false;
+            auto it = users.find(pendingUser);
+            if(it != users.end() && it->second->authenticate(pendingPass)) {
+                currentUser = it->second;
+                ui.setLoginMessage("Đăng nhập thành công", false);
+                ui.setAuthenticated(true);
+                window.close();
+                return true;
+            } else {
+                ui.setLoginMessage("Đăng nhập thất bại. Kiểm tra username và mật khẩu.", true);
+            }
+        }
     }
-    cout << "Đăng nhập thất bại. Vui lòng kiểm tra tên đăng nhập/mật khẩu.\n";
     return false;
 }
 
-bool UngDung::signup() {
-    string username, password, fullname, email;
-    cout << "CHÚ Ý: USERNAME cần phải chứa ít nhất 8 ký tự và chỉ được chứa chữ cái và chữ số!\n";
-    do {
-        cout << "Username: "; getline(cin, username);
-    } while(!validateUsername(username));
-    cout << "CHÚ Ý: PASSWORD cần phải chứa ít nhất 8 ký tự và chỉ được chứa chữ cái và chữ số!\n";
-    do {
-        cout << "Password: "; getline(cin, password);
-    } while(!validatePassword(password));
-    cout << "Fullname: "; getline(cin, fullname); 
-    cout << "Email: "; getline(cin, email); 
-    auto it = users.find(username);
-    if(it != users.end()) {
-        cout << "Đã tồn tại username.\n";
-        return false;
-    }
-    User* u = new RegularUser(username, password, fullname, email);
-    users[username] = u;
-    currentUser = u;
-    return true;
-}
+// bool UngDung::signup() {
+//     ui.loadFont({
+//         "C:/Windows/Fonts/arial.ttf",
+//         "C:/Windows/Fonts/segoeui.ttf",
+//         "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+//         "/System/Library/Fonts/Supplemental/Arial.ttf",
+//         "arial.ttf"
+//     });
+//     string msg = "";
+//     RenderWindow regWin(VideoMode(700, 420), "Đăng ký", Style::Titlebar | Style::Close);
+//     regWin.setFramerateLimit(60);
 
-void UngDung::quanlyTraTu() {
+//     while (regWin.isOpen()) {
+//         auto [code, username, password, fullname, email] = ui.signupUI(regWin, msg);
+//         if (code == 0) { 
+//             regWin.close(); 
+//             return false; 
+//         }
+//         if (code == 2) { 
+//             regWin.close(); 
+//             return signin(); 
+//         }
+//         if (code == 1) {
+//             if (!validateUsername(username)) {
+//                 msg = "Username không hợp lệ: cần tối thiểu 8 ký tự, chỉ chứa chữ và số.";
+//                 continue;
+//             }
+//             if (!validatePassword(password)) {
+//                 msg = "Password không hợp lệ: cần tối thiểu 8 ký tự, chỉ chứa chữ và số.";
+//                 continue;
+//             }
+//             if (users.find(username) != users.end()) {
+//                 msg = "Username đã tồn tại. Vui lòng chọn tên khác.";
+//                 continue;
+//             }
+//             User* u = new RegularUser(username, password, fullname, email);
+//             users[username] = u;
+//             currentUser = u;
+//             regWin.close();
+//             return true;
+//         }
+//     }
+//     return false;
+// }
+
+vector<string> UngDung::quanlyTraTu(int pos, const string& input ) {
     Word* currentWord = nullptr;
-    int pos = 0;
-    string input = "";
-
-    while(1) {
-        vector<string> listWords = tudien.CapNhatDanhSachTu(input, pos, currentWord);
-        if(listWords.size() == 0) cout << "Không có trong từ điển.\n";
-        else {
-            for(string word : listWords) {
-                cout << word;
-                if(word == currentWord->getTu()) cout << "*";
-                cout << "\n";
-            }
-        }
-        cout << "Nhập từ cần tra: " << input << "\n";
-        int keycode = _getch();
-        switch(keycode) {
-        case 8: // Backspace
-            if (input.size() > 0) {
-                input.pop_back();
-                pos = 0;
-            }
-            break;
-        case 13: // Enter
-            if(currentWord != nullptr) {
-                tudien.HienThiTu(currentWord);
-            }
-            return;
-        case 224: // Phím mũi tên
-            switch (_getch()) {
-            case 72: if(pos > 0) pos--; break; // Mũi tên lên
-            case 80: if(currentWord != nullptr) pos++; break; // Mũi tên xuống
-            }
-            break;
-        default:
-            if(isalpha(keycode)) {
-                char c = tolower(keycode);
-                input.push_back(c);
-                pos = 0;
-            }
-            break;
-        }
-    }
+    vector<string> listWords = tudien.CapNhatDanhSachTu(input, pos, currentWord);
+    while(listWords.size() < 10) listWords.push_back("");
+    return listWords;
 }
 
 void UngDung::quanlyThemTuMoi() {
@@ -298,113 +328,84 @@ void UngDung::quanlyDoiMatKhau() {
 }
 
 void UngDung::quanlyHanhDongUser() {
-    char choice;
-    do {
-        cout << "\n===== TỪ ĐIỂN ANH - VIỆT =====\n";
-        cout << "1. Tra từ\n";
-        cout << "2. Lịch sử tìm kiếm\n";
-        cout << "3. Thông tin cá nhân\n";
-        cout << "4. Đổi mật khẩu\n";
-        cout << "0. Đăng xuất\n";
-        cout << "=============================\n";
-        choice = _getch();
-        switch (choice) {
-            case '1':
-                quanlyTraTu();
-                break;
-            case '2':
-                currentUser->hienthiLichSu();
-                break;
-            case '3':
-                currentUser->HienThiThongTin();
-                break;
-            case '4':
-                quanlyDoiMatKhau();
-                break;
-            case '0':
-                currentUser = nullptr;
-                cout << "Đăng xuất.\n";
-                return;
-            default:
-                cout << "Lựa chọn không hợp lệ.\n";
-                break;
-        }
-    } while (1);
+    if(!window.isOpen()) window.create(VideoMode(1280, 800), "Từ Điển - Người dùng");
+    ui.loadFont({
+        "C:/Windows/Fonts/arial.ttf",
+        "C:/Windows/Fonts/segoeui.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        "/System/Library/Fonts/Supplemental/Arial.ttf",
+        "arial.ttf"
+    });
+
+    ui.setAuthenticated(true);
+    ui.onSuggest = [this](int& pos, const string& input) {
+        return this->quanlyTraTu(pos, input);
+    };
+    ui.setHist(currentUser->getLichSuTimKiem());
+    ui.runUser(window, tudien, currentUser);
+    currentUser = nullptr;
 }
 
 void UngDung::quanlyHanhDongAdmin() {
-    char choice;
-    do {
-        cout << "\n===== TỪ ĐIỂN ANH - VIỆT =====\n";
-        cout << "1. Tra từ\n";
-        cout << "2. Thêm từ\n";
-        cout << "3. Xóa từ\n";
-        cout << "4. Sửa từ\n";
-        cout << "5. Lịch sử tìm kiếm\n";
-        cout << "6. Thông tin cá nhân\n";
-        cout << "7. Đổi mật khẩu\n";
-        cout << "0. Đăng xuất\n";
-        cout << "=============================\n";
-        choice = _getch();
-        switch (choice) {
-            case '1': // Tìm kiếm
-                quanlyTraTu();
-                break;
-            case '2': // Thêm từ
-                quanlyThemTuMoi();
-                break;
-            case '3': // Xóa từ
-                quanlyXoaTu();
-                break;
-            case '4': // Sửa từ
-                quanlySuaTu();
-                break;
-            case '5':
-                currentUser->hienthiLichSu();
-                break;
-            case '6':
-                currentUser->HienThiThongTin();
-                break;
-            case '7':
-                quanlyDoiMatKhau();
-                break;
-            case '0':
-                currentUser = nullptr;
-                cout << "Đăng xuất.\n";
-                return;
-            default:
-                cout << "Lựa chọn không hợp lệ.\n";
-                break;
-        }
-    } while(1);
+    if (!window.isOpen()) window.create(VideoMode(1280, 800), "Từ Điển - Admin");
+    ui.loadFont({
+        "C:/Windows/Fonts/arial.ttf",
+        "C:/Windows/Fonts/segoeui.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        "/System/Library/Fonts/Supplemental/Arial.ttf",
+        "arial.ttf"
+    });
+
+    ui.setAuthenticated(true);
+    ui.onSuggest = [this](int& pos, const string& input) {
+        return this->quanlyTraTu(pos, input);
+    };
+    ui.setHist(currentUser->getLichSuTimKiem());
+
+    // Đăng ký callback admin — UI sẽ gọi khi F1..F4 nhấn
+    ui.onAdminAdd = [this]() {
+        if(window.isOpen()) window.close();
+        quanlyThemTuMoi();
+        // sau khi thao tác console xong, window sẽ được tái tạo khi quay lại
+    };
+    ui.onAdminDelete = [this]() {
+        if(window.isOpen()) window.close();
+        quanlyXoaTu();
+    };
+    ui.onAdminEdit = [this]() {
+        if(window.isOpen()) window.close();
+        quanlySuaTu();
+    };
+    ui.onAdminChangePassword = [this]() {
+        if(window.isOpen()) window.close();
+        quanlyDoiMatKhau();
+    };
+
+    ui.runAdmin(window, tudien, currentUser);
+
+    currentUser = nullptr;
 }
 
 void UngDung::run() {
-    char choice;
-    int check = 1;
-    while(check) {
-        cout << "\n===== TU DIEN ANH - VIET =====\n";
-        cout << "1. Đăng nhập\n";
-        cout << "2. Đăng ký\n";
-        cout << "0. Đóng chương trình\n";
-        choice = _getch();
-        switch (choice) {
-            case '1':
-                if(signin()) {
-                    if(currentUser->isAdmin()) quanlyHanhDongAdmin();
-                    else quanlyHanhDongUser();
-                }
-                break;
-            case '2':
-                if(signup()) {
-                    if(currentUser->isAdmin()) quanlyHanhDongAdmin();
-                    else quanlyHanhDongUser();
-                }
-                break;
-            case '0':
-                check = 0;
-                cout << "Đóng chương trình.\n";
-                break;
+    bool signin_success = signin();
+
+    if (signin_success) {
+        cout << "\n[TEST RESULT] Dang nhap thanh cong!\n";
+        if(currentUser != nullptr) {
+            if(currentUser->isAdmin()) {
+                cout << "Nguoi dung hien tai: " << currentUser->getUsername() << " (Admin)\n";
+                quanlyHanhDongAdmin();
+            } 
+            else {
+                cout << "Nguoi dung hien tai: " << currentUser->getUsername() << " (User)\n";
+                quanlyHanhDongUser();
+            }
         }
+    } 
+    else {
+        cout << "\n[TEST RESULT] Dang nhap KHONG thanh cong hoac da thoat.\n";
     }
+    
+    cout << "Ket thuc chuong trinh test signin.\n";
+    currentUser = nullptr;
 }
