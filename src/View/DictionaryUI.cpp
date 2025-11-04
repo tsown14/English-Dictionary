@@ -2,6 +2,7 @@
 #include "DictionaryUI.h"
 #include "../Model/Dictionary.h"
 #include "../Application/User.h"
+#include <math.h>
 
 namespace Theme {
     Color BG{245,247,250}, ACCENT{79,70,229}, HOVER{99,102,241}, TEXT{30,41,59},
@@ -230,11 +231,13 @@ void Input::draw(RenderTarget& rt) {
 }
 
 void Input::add(char ch) {
+    if(!focus) return;  
     txt.push_back(ch);
     t.setString(txt);
 }
 
 void Input::del() {
+    if(!focus) return; 
     if(!txt.empty()) {
         txt.pop_back();
         t.setString(txt);
@@ -253,14 +256,14 @@ string Input::get() {
     return txt; 
 }
 
-void Input::set(const string& s) {
-    txt = s;
-    t.setString(txt);
-}
-
 void Input::clear() { 
     txt.clear(); 
     t.setString(""); 
+}
+
+void Input::setText(const string& s) {
+    txt = s;
+    t.setString(txt);
 }
 
 // ============ RESULT ============
@@ -517,7 +520,7 @@ void LoginScreen::draw(RenderTarget& rt) {
     
     Text subtitleText;
     subtitleText.setFont(f);
-    subtitleText.setString(toUTF8("Vui lòng dăng nhập để tiếp tục"));
+    subtitleText.setString(toUTF8("Vui lòng đăng nhập để tiếp tục"));
     subtitleText.setCharacterSize(16);
     subtitleText.setFillColor(Color(148, 163, 184));
     subtitleText.setPosition(530, 250);
@@ -624,101 +627,354 @@ void Menu::draw(RenderTarget& rt) {
 // ============ DICT ============
 Dict::Dict(const Font& font)
     : f(font), 
-      inp(f, "Nhập từ tiếng Anh cần tra...", 50,160,800,65),
-      sb(f, "🔍 Tìm Kiếm", 880,160,300,65, Theme::ACCENT, Theme::HOVER),
-      bb(f, "← Quay Lại", 50,50,160,55, Theme::LIGHT, Color(148,163,184)),
-      res(f, 50,230,1180,500),
-      st(f, 50,760) {
+      inp(f, "Nhập từ tiếng Anh cần tra...", 50, 140, 800, 60),
+      sb(f, "🔍 Tìm Kiếm", 880, 140, 300, 60, Theme::ACCENT, Theme::HOVER),
+      bb(f, "← Quay Lại", 50, 50, 160, 50, Theme::LIGHT, Color(148,163,184)),
+
+      editBtn(f, "✎ Sửa", 880, 220, 140, 50, Color(34,197,94), Color(22,163,74)),
+      delBtn(f, "✗ Xóa", 1040, 220, 140, 50, Color(239,68,68), Color(220,38,38)),
+      addBtn(f, "+ Thêm", 880, 280, 300, 50, Color(79,70,229), Color(99,102,241)),
+      
+      res(f, 50, 207, 800, 373),
+      st(f, 50, 590),
+
+      showEditPanel(false),
+      showAddPanel(false),
+
+      editPhoneticInput(f, "Phiên âm", 370, 280, 630, 45),
+      editTypeInput(f, "Loại từ", 370, 340, 630, 45),
+      editMeaningInput(f, "Nghĩa", 370, 400, 630, 45),
+      editExampleInput(f, "Ví dụ", 370, 460, 630, 45),
+      saveEditBtn(f, "💾 Lưu", 370, 530, 150, 45, Theme::SUCCESS, Color(22,163,74)),
+      cancelEditBtn(f, "✗ Hủy", 550, 530, 150, 45, Theme::ERROR, Color(220,38,38)),
+
+      addWordInput(f, "Từ mới", 370, 230, 630, 45),
+      addPhoneticInput(f, "Phiên âm", 370, 290, 630, 45),
+      addTypeInput(f, "Loại từ", 370, 350, 630, 45),
+      addMeaningInput(f, "Nghĩa", 370, 410, 630, 45),
+      addExampleInput(f, "Ví dụ", 370, 470, 630, 45),
+      saveAddBtn(f, "💾 Thêm", 370, 540, 150, 45, Theme::SUCCESS, Color(22,163,74)),
+      cancelAddBtn(f, "✗ Hủy", 550, 540, 150, 45, Theme::ERROR, Color(220,38,38))
+{
     title.setFont(f);
     title.setString(toUTF8("Từ Điển Tiếng Anh"));
     title.setCharacterSize(42);
     title.setFillColor(Theme::ACCENT);
     title.setStyle(Text::Bold);
-    title.setPosition(230,58);
-    sugIndex = 0;
-    prevInput = "";
+    title.setPosition(250, 50);
+    
+    isChanged = false;
+    sugIndex = -1;
     suggestions.assign(10, string());
     suggestionText.clear();
-    currentWord = "";
     for (int i = 0; i < 10; ++i) {
         Text tt;
         tt.setFont(f);
         tt.setCharacterSize(20);
         tt.setFillColor(Theme::TEXT);
-        // vị trí mặc định (bắt đầu dưới input, cách đều 32px)
-        tt.setPosition(70.f, 235.f + i * 32.f);
+        tt.setPosition(70.f, 380.f + i * 30.f);
         suggestionText.push_back(tt);
     }
+    
+    editPanel.setSize({700, 420});
+    editPanel.setPosition(350, 200);
+    editPanel.setFillColor(Color::White);
+    editPanel.setOutlineThickness(3);
+    editPanel.setOutlineColor(Theme::ACCENT);
+
+    editPanelTitle.setFont(f);
+    editPanelTitle.setString(toUTF8("Chỉnh Sửa Từ"));
+    editPanelTitle.setCharacterSize(32);
+    editPanelTitle.setFillColor(Theme::ACCENT);
+    editPanelTitle.setStyle(Text::Bold);
+    editPanelTitle.setPosition(550, 210);
+
+    addPanel.setSize({700, 460});
+    addPanel.setPosition(350, 150);
+    addPanel.setFillColor(Color::White);
+    addPanel.setOutlineThickness(3);
+    addPanel.setOutlineColor(Theme::ACCENT);
+
+    addPanelTitle.setFont(f);
+    addPanelTitle.setString(toUTF8("Thêm Từ Mới"));
+    addPanelTitle.setCharacterSize(32);
+    addPanelTitle.setFillColor(Theme::ACCENT);
+    addPanelTitle.setStyle(Text::Bold);
+    addPanelTitle.setPosition(560, 160);  
 }
 
 void Dict::event(const Event& e, RenderWindow& w) {
+    // Edit Panel Events
+    if(showEditPanel) {
+        if(e.type == Event::TextEntered) {
+            uint32_t u = e.text.unicode;
+            if(u == 8) {
+                editPhoneticInput.del();
+                editTypeInput.del();
+                editMeaningInput.del();
+                editExampleInput.del();
+            }
+            else if(u >= 32 && u < 127) {
+                editPhoneticInput.add((char)u);
+                editTypeInput.add((char)u);
+                editMeaningInput.add((char)u);
+                editExampleInput.add((char)u);
+            }
+        }
+        if(e.type == Event::MouseButtonPressed && e.mouseButton.button == Mouse::Left) {
+            auto p = w.mapPixelToCoords({e.mouseButton.x, e.mouseButton.y});
+            
+            if(!editPanel.getGlobalBounds().contains(p)) {
+                showEditPanel = false;
+                resetEditPanel();
+                return;
+            }
+            bool phoneticClicked = editPhoneticInput.click(p);
+            bool typeClicked = editTypeInput.click(p);
+            bool meaningClicked = editMeaningInput.click(p);
+            bool exampleClicked = editExampleInput.click(p);
+            
+            editPhoneticInput.setFocus(phoneticClicked);
+            editTypeInput.setFocus(typeClicked);
+            editMeaningInput.setFocus(meaningClicked);
+            editExampleInput.setFocus(exampleClicked);
+            
+            if(saveEditBtn.click(p)) {
+                saveEditBtn.press();
+                if(onEdit && !lastShownWord.empty()) {
+                    bool success = onEdit(lastShownWord, editTypeInput.get(), editPhoneticInput.get(), editMeaningInput.get(), editExampleInput.get());
+                    if(success) {
+                        st.success("Đã sửa từ thành công!");
+                        showEditPanel = false;
+                        resetEditPanel();
+                        search();
+                    } else {
+                        st.error("Lỗi khi sửa từ!");
+                    }
+                }
+            }
+            
+            if(cancelEditBtn.click(p)) {
+                cancelEditBtn.press();
+                showEditPanel = false;
+                resetEditPanel();
+            }
+        }
+        if(e.type == Event::KeyPressed && e.key.code == Keyboard::Escape) {
+            showEditPanel = false;
+            resetEditPanel();
+        }
+        return;
+    }
+    
+// Add Panel Events
+    if(showAddPanel) {
+        if(e.type == Event::TextEntered) {
+            uint32_t u = e.text.unicode;
+            if(u == 8) {
+                addWordInput.del();
+                addPhoneticInput.del();
+                addTypeInput.del();
+                addMeaningInput.del();
+                addExampleInput.del();
+            }
+            else if(u >= 32 && u < 127) {
+                addWordInput.add((char)u);
+                addPhoneticInput.add((char)u);
+                addTypeInput.add((char)u);
+                addMeaningInput.add((char)u);
+                addExampleInput.add((char)u);
+            }
+        }
+        if(e.type == Event::MouseButtonPressed && e.mouseButton.button == Mouse::Left) {
+            auto p = w.mapPixelToCoords({e.mouseButton.x, e.mouseButton.y});
+            
+            if(!addPanel.getGlobalBounds().contains(p)) {
+                showAddPanel = false;
+                resetAddPanel();
+                return;
+            }
+            
+            bool wordClicked = addWordInput.click(p);
+            bool phoneticClicked = addPhoneticInput.click(p);
+            bool typeClicked = addTypeInput.click(p);
+            bool meaningClicked = addMeaningInput.click(p);
+            bool exampleClicked = addExampleInput.click(p);
+            
+            addWordInput.setFocus(wordClicked);
+            addPhoneticInput.setFocus(phoneticClicked);
+            addTypeInput.setFocus(typeClicked);
+            addMeaningInput.setFocus(meaningClicked);
+            addExampleInput.setFocus(exampleClicked);
+            
+            if(saveAddBtn.click(p)) {
+                saveAddBtn.press();
+                string word = addWordInput.get();
+                if(onAdd && !word.empty()) {
+                    bool success = onAdd(word,
+                                        addTypeInput.get(),
+                                        addPhoneticInput.get(),
+                                        addMeaningInput.get(),
+                                        addExampleInput.get());
+                    if(success) {
+                        st.success("Đã thêm từ thành công!");
+                        showAddPanel = false;
+                        resetAddPanel();
+                    } else {
+                        st.error("Từ đã tồn tại!");
+                    }
+                }
+            }
+            
+            if(cancelAddBtn.click(p)) {
+                cancelAddBtn.press();
+                showAddPanel = false;
+                resetAddPanel();
+            }
+        }
+        if(e.type == Event::KeyPressed && e.key.code == Keyboard::Escape) {
+            showAddPanel = false;
+            resetAddPanel();
+        }
+        return;
+    }
+    
     if(e.type == Event::TextEntered) {
         uint32_t u = e.text.unicode;
-        if(u >= 32 && u < 127) inp.add((char)u);
+        if(u >= 32 && u < 127) {
+            inp.add((char)u);
+            isChanged = true;
+        }
     }
     
     if(e.type == Event::KeyPressed) {
-        if(e.key.code == Keyboard::BackSpace) inp.del();
-        if(e.key.code == Keyboard::Enter) search();
+        if(e.key.code == Keyboard::BackSpace) {
+            inp.del();
+            isChanged = true;
+        }
+        if(e.key.code == Keyboard::Enter) {
+            isChanged = false;
+            search();
+        }
         if(e.key.code == Keyboard::Escape && onBack) onBack();
         if(e.key.code == Keyboard::Up) {
-            if(!suggestions.empty()) {
-                sugIndex = max(0, sugIndex - 1);
-                if(!suggestions[sugIndex].empty()) currentWord = suggestions[sugIndex];
+            if(suggestions.size() > 0 && sugIndex > 0) {
+                sugIndex--;
+                if(!suggestions[sugIndex].empty()) {
+                    inp.setText(suggestions[sugIndex]);
+                }
             }
+            isChanged = false;
         }
         if(e.key.code == Keyboard::Down) {
-            if(!suggestions.empty()) {
-                sugIndex = min((int)suggestions.size()-1, sugIndex + 1);
-                if(!suggestions[sugIndex].empty()) currentWord = suggestions[sugIndex];
+            if(suggestions.size() > 0 && sugIndex < (int)suggestions.size()-1) {
+                sugIndex++;
+                if(!suggestions[sugIndex].empty()) {
+                    inp.setText(suggestions[sugIndex]);
+                }
             }
+            isChanged = false;
         }
     }
     
     if(e.type == Event::MouseButtonPressed && e.mouseButton.button == Mouse::Left) {
         auto p = w.mapPixelToCoords({e.mouseButton.x, e.mouseButton.y});
+        // Search button
         if(sb.click(p)) {
+            isChanged = false;
             sb.press();
             search();
         }
-        if(bb.click(p)) { 
+
+        // Back button
+        if(bb.click(p)) {
+            inp.clear();
             bb.press(); 
             if(onBack) onBack(); 
         }
+        
+        // Edit button
+        if(editBtn.click(p) && !lastShownWord.empty()) {
+            editBtn.press();
+            showEditPanel = true;
+        }
+        
+        // Delete button
+        if(delBtn.click(p) && !lastShownWord.empty()) {
+            delBtn.press();
+            if(onDelete) {
+                bool success = onDelete(lastShownWord);
+                if(success) {
+                    st.success("Đã xóa từ thành công!");
+                    res.hide();
+                    lastShownWord.clear();
+                } else {
+                    st.error("Lỗi khi xóa từ!");
+                }
+            }
+        }
+        
+        // Add button
+        if(addBtn.click(p)) {
+            addBtn.press();
+            showAddPanel = true;
+        }
+        
         inp.setFocus(inp.click(p));
     }
 }
 
 void Dict::update(Vector2f m, float dt) {
+    if(showEditPanel) {
+        editPhoneticInput.update(dt);
+        editTypeInput.update(dt);
+        editMeaningInput.update(dt);
+        editExampleInput.update(dt);
+        saveEditBtn.update(m, dt);
+        cancelEditBtn.update(m, dt);
+        st.update(dt);
+        return;
+    }
+    
+    if(showAddPanel) {
+        addWordInput.update(dt);
+        addPhoneticInput.update(dt);
+        addTypeInput.update(dt);
+        addMeaningInput.update(dt);
+        addExampleInput.update(dt);
+        saveAddBtn.update(m, dt);
+        cancelAddBtn.update(m, dt);
+        st.update(dt);
+        return;
+    }
+    
     inp.update(dt);
     sb.update(m, dt);
     bb.update(m, dt);
+    editBtn.update(m, dt);
+    delBtn.update(m, dt);
+    addBtn.update(m, dt);
     res.update(dt);
     st.update(dt);
     string cur = inp.get();
-    if (cur != prevInput) {
+    if(isChanged == true) {
         res.hide();
         lastShownWord.clear();
-        prevInput = cur;
         if(cur.empty()) {
             suggestions.assign(10, string());
-            for (int i = 0; i < 10; ++i) suggestionText[i].setString("");
-            sugIndex = 0;
-            currentWord = "";
+            for(int i = 0; i < 10; ++i) suggestionText[i].setString("");
+            sugIndex = -1;
             return;
         }
         if(onSuggest) {
-            int posRef = sugIndex;
-            auto reslist = onSuggest(posRef, cur);
+            auto reslist = onSuggest(0, cur);
             suggestions.assign(10, string());
             for(size_t i = 0; i < reslist.size() && i < 10; ++i) suggestions[i] = reslist[i];
-            for (int i = 0; i < 10; ++i) {
+            for(int i = 0; i < 10; ++i) {
                 suggestionText[i].setString(toUTF8(suggestions[i]));
-                suggestionText[i].setPosition(70.f, 235.f + i * 32.f);
+                suggestionText[i].setPosition(70.f, 208.f + i * 32.f);
             }
-            sugIndex = 0;
-            if(!suggestions[sugIndex].empty()) currentWord = suggestions[sugIndex];
-            else currentWord = inp.get();
+            sugIndex = -1;
         }
     }
 }
@@ -741,8 +997,13 @@ void Dict::draw(RenderTarget& rt) {
     bb.draw(rt);
     inp.draw(rt);
     sb.draw(rt);
-    RectangleShape sugBox({800.f, 10 * 32.f});
-    sugBox.setPosition(50.f, 232.f);
+
+    int count = 0;
+    for(string w : suggestions) {
+        if(!w.empty()) count++;
+    }
+    RectangleShape sugBox({800.f, count* 32.f});
+    sugBox.setPosition(50.f, 205.f);
     sugBox.setFillColor(Color(255,255,255,200));
     sugBox.setOutlineThickness(1);
     sugBox.setOutlineColor(Theme::BORDER);
@@ -751,7 +1012,7 @@ void Dict::draw(RenderTarget& rt) {
     for(int i = 0; i < 10; ++i) {
         if(i == sugIndex && !suggestions[i].empty()) {
             RectangleShape hl({780.f, 28.f});
-            hl.setPosition(60.f, 236.f + i * 32.f);
+            hl.setPosition(60.f, 209.f + i * 32.f);
             Color hc = Theme::ACCENT;
             hc.a = 25;
             hl.setFillColor(hc);
@@ -763,22 +1024,70 @@ void Dict::draw(RenderTarget& rt) {
         }
         rt.draw(suggestionText[i]);
     }
-    res.draw(rt);
+    
+    editBtn.draw(rt);
+    delBtn.draw(rt);
+    addBtn.draw(rt);
+    
     st.draw(rt);
-}
+    
+    res.draw(rt);
+    
+    // Draw edit panel if active
+    if(showEditPanel) {
+        RectangleShape overlay({1280, 800});
+        overlay.setFillColor(Color(0, 0, 0, 150));
+        rt.draw(overlay);
+        
+        rt.draw(editPanel);
+        rt.draw(editPanelTitle);
+        
+        editPhoneticInput.draw(rt);
+        editTypeInput.draw(rt);
+        editMeaningInput.draw(rt);
+        editExampleInput.draw(rt);
+        saveEditBtn.draw(rt);
+        cancelEditBtn.draw(rt);
+        st.draw(rt);
+    }
 
+    // Draw add panel if active
+    if(showAddPanel) {
+        RectangleShape overlay({1280, 800});
+        overlay.setFillColor(Color(0, 0, 0, 150));
+        rt.draw(overlay);
+        
+        rt.draw(addPanel);
+        rt.draw(addPanelTitle);
+        
+        addWordInput.draw(rt);
+        addPhoneticInput.draw(rt);
+        addTypeInput.draw(rt);
+        addMeaningInput.draw(rt);
+        addExampleInput.draw(rt);
+        saveAddBtn.draw(rt);
+        cancelAddBtn.draw(rt);
+        st.draw(rt);
+    }
+}
 void Dict::search() {
-    if(currentWord.empty()) { 
+    string txt = inp.get();
+    if(txt.empty()) { 
         res.hide();
         return; 
     }
-    if(onSearch) onSearch(currentWord);
+    if(onSearch) onSearch(txt);
 }
 
 void Dict::showResult(const string& ww, const string& pp, const string& dd, const string& ee) {
     res.show(ww, pp, dd, ee);
     st.success("Tìm thấy kết quả");
     lastShownWord = ww;
+    
+    editPhoneticInput.setText(pp);
+    editTypeInput.setText("");
+    editMeaningInput.setText(dd);
+    editExampleInput.setText(ee);
 }
 
 void Dict::showNotFound(const string& ww, const string& ss) {
@@ -786,10 +1095,43 @@ void Dict::showNotFound(const string& ww, const string& ss) {
         "Từ '" + ww + "' không có trong từ điển.\nVui lòng kiểm tra chính tả hoặc thử từ khác.",
         ss);
     st.error("Không tìm thấy");
+    lastShownWord.clear();
 }
 
 void Dict::clearResult() { 
     res.hide(); 
+    lastShownWord.clear();
+}
+
+void Dict::resetEditPanel() {
+    editPhoneticInput.clear();
+    editPhoneticInput.setFocus(false);
+    
+    editTypeInput.clear();
+    editTypeInput.setFocus(false);
+    
+    editMeaningInput.clear();
+    editMeaningInput.setFocus(false);
+    
+    editExampleInput.clear();
+    editExampleInput.setFocus(false);
+}
+
+void Dict::resetAddPanel() {
+    addWordInput.clear();
+    addWordInput.setFocus(false);
+    
+    addPhoneticInput.clear();
+    addPhoneticInput.setFocus(false);
+    
+    addTypeInput.clear();
+    addTypeInput.setFocus(false);
+    
+    addMeaningInput.clear();
+    addMeaningInput.setFocus(false);
+    
+    addExampleInput.clear();
+    addExampleInput.setFocus(false);
 }
 
 // ============ FAV ============
@@ -1014,13 +1356,25 @@ bool DictionaryUI::loadFont(const vector<string>& paths) {
                 }
             };
             
-            dict->onBack = [this]() { scr = MENU; };
-            dict->onSearch = [this](const string& w) { if(onSearch) onSearch(w); };
+            dict->onBack = [this]() { 
+                scr = MENU; 
+            };
+            dict->onSearch = [this](const string& w) { 
+                if(onSearch) onSearch(w); 
+            };
             
-            fav->onBack = [this]() { scr = MENU; };
-            hist->onBack = [this]() { scr = MENU; };
-            hist->onClear = [this]() { if(onClearHist) onClearHist(); };
-            sett->onBack = [this]() { scr = MENU; };
+            fav->onBack = [this]() { 
+                scr = MENU; 
+            };
+            hist->onBack = [this]() { 
+                scr = MENU; 
+            };
+            hist->onClear = [this]() { 
+                if(onClearHist) onClearHist(); 
+            };
+            sett->onBack = [this]() { 
+                scr = MENU; 
+            };
             
             return true;
         }
@@ -1112,17 +1466,43 @@ DictionaryUI::Screen DictionaryUI::getScreen() {
 void DictionaryUI::setLoginMessage(const string& msg, bool error) {
     if (login) login->setMessage(msg, error);
 }
-void DictionaryUI::setAuthenticated(bool v) { loggedIn = v; }
-bool DictionaryUI::isAuthenticated() const { return loggedIn; }
 
-void DictionaryUI::runUser(RenderWindow& window, Dictionary& dict, User* currentUser)
-{
+void DictionaryUI::setAuthenticated(bool v) { 
+    loggedIn = v; 
+}
+
+bool DictionaryUI::isAuthenticated() const { 
+    return loggedIn; 
+}
+
+void DictionaryUI::runUser(RenderWindow& window, Dictionary& dict, User* currentUser){
     if (this->dict) {
-        this->dict->onSuggest = [this](int& pos, const string& s) {
-            if (onSuggest) return onSuggest(pos, s);
+        this->dict->onSuggest = [this](int pos, const string& s) {
+            if(onSuggest) return onSuggest(pos, s);
             return vector<string>();
         };
+        this->dict->onDelete = [&dict, this](const string& word) {
+            bool success = dict.XoaTu(word);
+            if(success) {
+                this->dict->clearResult();
+            }
+            return success;
+        };
+        
+        this->dict->onEdit = [&dict](const string& word, const string& type, 
+                                     const string& phonetic, const string& meaning, 
+                                     const string& example) {
+            return dict.SuaTu(word, type, phonetic, meaning, example);
+        };
+        
+        // Add callback - THÊM MỚI
+        this->dict->onAdd = [&dict](string word, const string& type, 
+                                    const string& phonetic, const string& meaning, 
+                                    const string& example) {
+            return dict.ThemTuMoi(word, type, phonetic, meaning, example);
+        };
     }
+    
     setHist(currentUser->getLichSuTimKiem());
 
     auto prevOnSearch = onSearch;
@@ -1143,9 +1523,8 @@ void DictionaryUI::runUser(RenderWindow& window, Dictionary& dict, User* current
     while(window.isOpen()) {
         Event e;
         while(window.pollEvent(e)) {
-            if (e.type == Event::Closed) return;
-            if (e.type == Event::KeyPressed && e.key.code == Keyboard::Escape) {
-                // logout => return to caller; caller (UngDung) sẽ clear currentUser if needed
+            if(e.type == Event::Closed) return;
+            if(e.type == Event::KeyPressed && e.key.code == Keyboard::Escape) {
                 return;
             }
             event(e, window);
@@ -1161,14 +1540,36 @@ void DictionaryUI::runUser(RenderWindow& window, Dictionary& dict, User* current
     }
 }
 
-void DictionaryUI::runAdmin(RenderWindow& window, Dictionary& dict, User* currentUser)
-{
-    if (this->dict) {
-        this->dict->onSuggest = [this](int& pos, const string& s) {
+void DictionaryUI::runAdmin(RenderWindow& window, Dictionary& dict, User* currentUser) {
+    if(this->dict) {
+        this->dict->onSuggest = [this](int pos, const string& s) {
             if(onSuggest) return onSuggest(pos, s);
             return vector<string>();
         };
+
+        this->dict->onDelete = [&dict, this](const string& word) {
+            bool success = dict.XoaTu(word);
+            if(success) {
+                this->dict->clearResult();
+            }
+            return success;
+        };
+        
+        // Edit callback
+        this->dict->onEdit = [&dict](const string& word, const string& type, 
+                                     const string& phonetic, const string& meaning, 
+                                     const string& example) {
+            return dict.SuaTu(word, type, phonetic, meaning, example);
+        };
+        
+        // Add callback
+        this->dict->onAdd = [&dict](string word, const string& type, 
+                                    const string& phonetic, const string& meaning, 
+                                    const string& example) {
+            return dict.ThemTuMoi(word, type, phonetic, meaning, example);
+        };
     }
+    
     setHist(currentUser->getLichSuTimKiem());
 
     auto prevOnSearch = onSearch;
@@ -1194,7 +1595,6 @@ void DictionaryUI::runAdmin(RenderWindow& window, Dictionary& dict, User* curren
             if (e.type == Event::Closed) return;
             if (e.type == Event::KeyPressed) {
                 if (e.key.code == Keyboard::Escape) return;
-                // admin hotkeys -> call callbacks if set
                 if (e.key.code == Keyboard::F1 && onAdminAdd) onAdminAdd();
                 if (e.key.code == Keyboard::F2 && onAdminDelete) onAdminDelete();
                 if (e.key.code == Keyboard::F3 && onAdminEdit) onAdminEdit();

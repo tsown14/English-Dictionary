@@ -338,7 +338,7 @@ void UngDung::quanlyHanhDongUser() {
     });
 
     ui.setAuthenticated(true);
-    ui.onSuggest = [this](int& pos, const string& input) {
+    ui.onSuggest = [this](int pos, const string& input) {
         return this->quanlyTraTu(pos, input);
     };
     ui.setHist(currentUser->getLichSuTimKiem());
@@ -357,7 +357,7 @@ void UngDung::quanlyHanhDongAdmin() {
     });
 
     ui.setAuthenticated(true);
-    ui.onSuggest = [this](int& pos, const string& input) {
+    ui.onSuggest = [this](int pos, const string& input) {
         return this->quanlyTraTu(pos, input);
     };
     ui.setHist(currentUser->getLichSuTimKiem());
