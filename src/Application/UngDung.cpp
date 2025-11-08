@@ -240,10 +240,10 @@ void UngDung::quanlyThemTuMoi() {
 
     if(tudien.ThemTuMoi(tu, loai, phienam, nghia, vidu)) {
         cout << "Đã thêm từ '" + tu + "' thành công.\n";
-        cout << "Số từ trong từ điển: " << tudien.DemSoTu() << endl;
+        cout << "Số từ trong từ điển: " << tudien.getSoLuongTu() << "\n";
     }
     else {
-        cout << "Lỗi: Đã tồn tại tử trong từ điển.\n";
+        cout << "Lỗi: Đã tồn tại từ trong từ điển.\n";
     }
 }
 
@@ -265,7 +265,7 @@ void UngDung::quanlyXoaTu() {
     if (c != 'y' && c != 'Y') return;
     if(tudien.XoaTu(tu)) {
         cout << "Đã xóa thành công !";
-        cout << "Số từ trong từ điển: " << tudien.DemSoTu() << endl;
+        cout << "Số từ trong từ điển: " << tudien.getSoLuongTu() << "\n";
     }
     else {
         cout << "Lỗi: Không tồn tại từ trong từ điển.\n";

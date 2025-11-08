@@ -64,6 +64,8 @@ Word* Dictionary::ThemVaoAVL(Word* root, Word* p) {
         p->setLeft(nullptr);
         p->setRight(nullptr);
         p->setHeight(1);
+        ++soluongTu;
+        cout << "So luong tu trong tu dien: " << soluongTu << "\n";
         return p;
     }
 
@@ -122,11 +124,15 @@ Word* Dictionary::XoaTuAVL(Word* root, const string& input) {
         if(root->getLeft() == nullptr) {
             Word* temp = root->getRight();
             delete root;
+            --soluongTu;
+            cout << "So luong tu trong tu dien: " << soluongTu << "\n";
             return temp;
         } 
 		else if(root->getRight() == nullptr) {
             Word* temp = root->getLeft();
             delete root;
+            --soluongTu;
+            cout << "So luong tu trong tu dien: " << soluongTu << "\n";
             return temp;
         }
 		else {
@@ -208,6 +214,7 @@ Dictionary::Dictionary(const string& filename) {
     if(docFile(filename) == false) {
         cout << "Lỗi: Không thể mở file!\n";
     }
+    cout << "Số lượng từ trong từ điển: " << soluongTu << "\n";
 }
 
 Dictionary::~Dictionary() {
@@ -292,4 +299,8 @@ void Dictionary::HienThiTu(Word* p) {
     cout << p->getLoai() << endl;
     cout << p->getNghia() << endl;
     cout << p->getVidu() << endl;
+}
+
+int Dictionary::getSoLuongTu() const {
+    return soluongTu;
 }
