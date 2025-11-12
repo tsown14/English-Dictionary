@@ -1,6 +1,7 @@
 #include "Dictionary.h"
 #include <fstream>
 #include <conio.h>
+#include <random>
 
 int Dictionary::GetHeight(Word* node) {
     if(node == nullptr) return 0;
@@ -212,15 +213,15 @@ void Dictionary::ghiFile(const string& filename) {
 Dictionary::Dictionary(const string& filename) {
     hashtable = new Word*[26](); // ngoặc tròn để gán mặc định nullptr
     if(docFile(filename) == false) {
-        cout << "Lỗi: Không thể mở file!\n";
+        cout << "Loi: Khong the mo file!\n";
     }
-    cout << "Số lượng từ trong từ điển: " << soluongTu << "\n";
+    cout << "So luong tu trong tu dien: " << soluongTu << "\n";
 }
 
 Dictionary::~Dictionary() {
-    ghiFile("C:/Users/TUF/Desktop/PBL2/data/test_vocabulary.txt");
+    ghiFile("C:/Users/sonph/OneDrive/Desktop/PBL2/data/test_vocabulary.txt");
     cleanUp();
-    cout << "Đã dọn dẹp từ điển!\n";
+    cout << "Da don dep tu dien!\n";
 }
 
 Word* Dictionary::TimKiem(const string& input) {
@@ -303,4 +304,34 @@ void Dictionary::HienThiTu(Word* p) {
 
 int Dictionary::getSoLuongTu() const {
     return soluongTu;
+}
+
+int Dictionary::SinhSoNgauNhien() {
+    random_device rd;
+    mt19937 gen(rd());
+    uniform_int_distribution<> dis(1, soluongTu);
+    int soNgauNhien = dis(gen);
+    return soNgauNhien;
+}
+
+void Dictionary::dequyChonTuNgauNhien(Word* root, int soNgauNhien, int& dem, string& tu) {
+    if(root == nullptr || dem == soNgauNhien) return;
+    dequyChonTuNgauNhien(root->getLeft(), soNgauNhien, dem, tu);
+    if(dem == soNgauNhien) {
+        tu = root->getTu();
+        return;
+    }
+    else ++dem;
+    dequyChonTuNgauNhien(root->getRight(), soNgauNhien, dem, tu);
+}
+
+string Dictionary::ChonTuNgauNhien() {
+    string tuNgauNhien = "";
+    int soNgauNhien = SinhSoNgauNhien();
+    int dem = 1;
+    for(int i = 0; i < 26; i++) {
+        dequyChonTuNgauNhien(hashtable[i], soNgauNhien, dem, tuNgauNhien);
+        if(dem == soNgauNhien) break;
+    }
+    return tuNgauNhien;
 }

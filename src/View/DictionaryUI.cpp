@@ -1475,7 +1475,8 @@ bool DictionaryUI::isAuthenticated() const {
     return loggedIn; 
 }
 
-void DictionaryUI::runUser(RenderWindow& window, Dictionary& dict, User* currentUser){
+// **Chú ý: Xóa các liên kết thêm, sửa xóa từ trong giao diện user.
+void DictionaryUI::runUser(RenderWindow& window, Dictionary& dict, User* currentUser) {
     if (this->dict) {
         this->dict->onSuggest = [this](int pos, const string& s) {
             if(onSuggest) return onSuggest(pos, s);
@@ -1489,16 +1490,12 @@ void DictionaryUI::runUser(RenderWindow& window, Dictionary& dict, User* current
             return success;
         };
         
-        this->dict->onEdit = [&dict](const string& word, const string& type, 
-                                     const string& phonetic, const string& meaning, 
-                                     const string& example) {
+        this->dict->onEdit = [&dict](const string& word, const string& type, const string& phonetic, const string& meaning, const string& example) {
             return dict.SuaTu(word, type, phonetic, meaning, example);
         };
         
         // Add callback - THÊM MỚI
-        this->dict->onAdd = [&dict](string word, const string& type, 
-                                    const string& phonetic, const string& meaning, 
-                                    const string& example) {
+        this->dict->onAdd = [&dict](string word, const string& type, const string& phonetic, const string& meaning, const string& example) {
             return dict.ThemTuMoi(word, type, phonetic, meaning, example);
         };
     }
@@ -1542,11 +1539,13 @@ void DictionaryUI::runUser(RenderWindow& window, Dictionary& dict, User* current
 
 void DictionaryUI::runAdmin(RenderWindow& window, Dictionary& dict, User* currentUser) {
     if(this->dict) {
+        // Suggest callback
         this->dict->onSuggest = [this](int pos, const string& s) {
             if(onSuggest) return onSuggest(pos, s);
             return vector<string>();
         };
 
+        // Delete callback
         this->dict->onDelete = [&dict, this](const string& word) {
             bool success = dict.XoaTu(word);
             if(success) {
@@ -1556,16 +1555,12 @@ void DictionaryUI::runAdmin(RenderWindow& window, Dictionary& dict, User* curren
         };
         
         // Edit callback
-        this->dict->onEdit = [&dict](const string& word, const string& type, 
-                                     const string& phonetic, const string& meaning, 
-                                     const string& example) {
+        this->dict->onEdit = [&dict](const string& word, const string& type, const string& phonetic, const string& meaning, const string& example) {
             return dict.SuaTu(word, type, phonetic, meaning, example);
         };
         
         // Add callback
-        this->dict->onAdd = [&dict](string word, const string& type, 
-                                    const string& phonetic, const string& meaning, 
-                                    const string& example) {
+        this->dict->onAdd = [&dict](string word, const string& type, const string& phonetic, const string& meaning, const string& example) {
             return dict.ThemTuMoi(word, type, phonetic, meaning, example);
         };
     }
@@ -1593,13 +1588,13 @@ void DictionaryUI::runAdmin(RenderWindow& window, Dictionary& dict, User* curren
         Event e;
         while (window.pollEvent(e)) {
             if (e.type == Event::Closed) return;
-            if (e.type == Event::KeyPressed) {
-                if (e.key.code == Keyboard::Escape) return;
-                if (e.key.code == Keyboard::F1 && onAdminAdd) onAdminAdd();
-                if (e.key.code == Keyboard::F2 && onAdminDelete) onAdminDelete();
-                if (e.key.code == Keyboard::F3 && onAdminEdit) onAdminEdit();
-                if (e.key.code == Keyboard::F4 && onAdminChangePassword) onAdminChangePassword();
-            }
+            // if (e.type == Event::KeyPressed) {
+            //     if (e.key.code == Keyboard::Escape) return;
+            //     if (e.key.code == Keyboard::F1 && onAdminAdd) onAdminAdd();
+            //     if (e.key.code == Keyboard::F2 && onAdminDelete) onAdminDelete();
+            //     if (e.key.code == Keyboard::F3 && onAdminEdit) onAdminEdit();
+            //     if (e.key.code == Keyboard::F4 && onAdminChangePassword) onAdminChangePassword();
+            // }
             event(e, window);
         }
 

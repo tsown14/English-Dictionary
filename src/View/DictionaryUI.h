@@ -254,10 +254,10 @@ public:
     function<void(const string&)> onSearch;
     function<void()> onClearHist;
     function<vector<string>(int, const string&)> onSuggest;
-    function<void()> onAdminAdd;
-    function<void()> onAdminDelete;
-    function<void()> onAdminEdit;
-    function<void()> onAdminChangePassword;
+    // function<void()> onAdminAdd;
+    // function<void()> onAdminDelete;
+    // function<void()> onAdminEdit;
+    // function<void()> onAdminChangePassword;
     function<void(const string&, const string&)> onLogin;
     
     DictionaryUI();

@@ -30,6 +30,7 @@ private:
     void quanlyXoaTu();
     void quanlySuaTu();
     void quanlyDoiMatKhau();
+    string quanlyChonTuNgauNhien();
 public:
     UngDung(const string&, const string&);
     ~UngDung();

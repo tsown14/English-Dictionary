@@ -47,7 +47,7 @@ UngDung::UngDung(const string& DictFileName, const string& UsersFileName):tudien
 }
 
 UngDung::~UngDung() {
-    ofstream fo("C:/Users/TUF/Desktop/PBL2/data/Users_Data.txt");
+    ofstream fo("C:/Users/sonph/OneDrive/Desktop/PBL2/data/Users_Data.txt");
     for(auto [key, user_ptr] : users) {
         if(user_ptr->isAdmin()) fo << "Admin-";
         else fo << "User-";
@@ -213,119 +213,119 @@ vector<string> UngDung::quanlyTraTu(int pos, const string& input ) {
     return listWords;
 }
 
-void UngDung::quanlyThemTuMoi() {
-    if (!currentUser->isAdmin()) {
-        cout << "Lỗi quyền: Chỉ Admin mới có thể thêm từ.\n";
-        return;
-    }
+// void UngDung::quanlyThemTuMoi() {
+//     if (!currentUser->isAdmin()) {
+//         cout << "Lỗi quyền: Chỉ Admin mới có thể thêm từ.\n";
+//         return;
+//     }
     
-    string tu, loai, phienam, nghia, vidu;
-    cout << "THÊM TỪ MỚI\n";
-    cout << "Nhập từ: "; getline(cin, tu);
-    if(tu == "") {
-        cout << "Lỗi: Từ rỗng.\n";
-        return;
-    }
-    for(int i = 0; i < tu.size(); i++) tu[i] = tolower(tu[i]);
-    for(int i = 0; i < tu.size(); i++) {
-        if(!isalpha(tu[i])) {
-            cout << "Lỗi: Từ chỉ được chứa chữ cái.\n";
-            return;
-        }
-    }
-    cout << "Nhập loại từ: "; getline(cin, loai);
-    cout << "Nhập phiên âm: "; getline(cin, phienam);
-    cout << "Nhập nghĩa: "; getline(cin, nghia);
-    cout << "Nhập ví dụ: "; getline(cin, vidu);
+//     string tu, loai, phienam, nghia, vidu;
+//     cout << "THÊM TỪ MỚI\n";
+//     cout << "Nhập từ: "; getline(cin, tu);
+//     if(tu == "") {
+//         cout << "Lỗi: Từ rỗng.\n";
+//         return;
+//     }
+//     for(int i = 0; i < tu.size(); i++) tu[i] = tolower(tu[i]);
+//     for(int i = 0; i < tu.size(); i++) {
+//         if(!isalpha(tu[i])) {
+//             cout << "Lỗi: Từ chỉ được chứa chữ cái.\n";
+//             return;
+//         }
+//     }
+//     cout << "Nhập loại từ: "; getline(cin, loai);
+//     cout << "Nhập phiên âm: "; getline(cin, phienam);
+//     cout << "Nhập nghĩa: "; getline(cin, nghia);
+//     cout << "Nhập ví dụ: "; getline(cin, vidu);
 
-    if(tudien.ThemTuMoi(tu, loai, phienam, nghia, vidu)) {
-        cout << "Đã thêm từ '" + tu + "' thành công.\n";
-        cout << "Số từ trong từ điển: " << tudien.getSoLuongTu() << "\n";
-    }
-    else {
-        cout << "Lỗi: Đã tồn tại từ trong từ điển.\n";
-    }
-}
+//     if(tudien.ThemTuMoi(tu, loai, phienam, nghia, vidu)) {
+//         cout << "Đã thêm từ '" + tu + "' thành công.\n";
+//         cout << "Số từ trong từ điển: " << tudien.getSoLuongTu() << "\n";
+//     }
+//     else {
+//         cout << "Lỗi: Đã tồn tại từ trong từ điển.\n";
+//     }
+// }
 
-void UngDung::quanlyXoaTu() {
-    if (!currentUser->isAdmin()) {
-        cout << "Lỗi quyền: Chỉ Admin mới có thể thêm từ.\n";
-        return;
-    }
+// void UngDung::quanlyXoaTu() {
+//     if (!currentUser->isAdmin()) {
+//         cout << "Lỗi quyền: Chỉ Admin mới có thể thêm từ.\n";
+//         return;
+//     }
 
-    cout << "XÓA TỪ\n";
-    string tu;
-    cout << "Nhập từ cần xóa: "; getline(cin, tu);
-    if(tu == "") {
-        cout << "Từ rỗng.\n";
-        return;
-    }
-    cout << "Xoá từ " << tu << "(y/n)?";
-    char c = _getch();
-    if (c != 'y' && c != 'Y') return;
-    if(tudien.XoaTu(tu)) {
-        cout << "Đã xóa thành công !";
-        cout << "Số từ trong từ điển: " << tudien.getSoLuongTu() << "\n";
-    }
-    else {
-        cout << "Lỗi: Không tồn tại từ trong từ điển.\n";
-    }
-}
+//     cout << "XÓA TỪ\n";
+//     string tu;
+//     cout << "Nhập từ cần xóa: "; getline(cin, tu);
+//     if(tu == "") {
+//         cout << "Từ rỗng.\n";
+//         return;
+//     }
+//     cout << "Xoá từ " << tu << "(y/n)?";
+//     char c = _getch();
+//     if (c != 'y' && c != 'Y') return;
+//     if(tudien.XoaTu(tu)) {
+//         cout << "Đã xóa thành công !";
+//         cout << "Số từ trong từ điển: " << tudien.getSoLuongTu() << "\n";
+//     }
+//     else {
+//         cout << "Lỗi: Không tồn tại từ trong từ điển.\n";
+//     }
+// }
 
-void UngDung::quanlySuaTu() {
-    if (!currentUser->isAdmin()) {
-        cout << "Lỗi quyền: Chỉ Admin mới có thể thêm từ.\n";
-        return;
-    }
+// void UngDung::quanlySuaTu() {
+//     if (!currentUser->isAdmin()) {
+//         cout << "Lỗi quyền: Chỉ Admin mới có thể thêm từ.\n";
+//         return;
+//     }
 
-    cout << "SỬA TỪ\n";
-    string tu, loai, phienam, nghia, vidu;
-    cout << "Nhập từ cần sửa: "; getline(cin, tu);
-    if(tu == "") {
-        cout << "Lỗi: Từ rỗng.\n";
-        return;
-    }
-    Word* p = tudien.TimKiem(tu);
-    if(p == nullptr) {
-        cout << "Lỗi: Không tồn tại từ trong tử điển.\n";
-        return;
-    }
-    cout << "Loại từ (" << p->getLoai() << "): ";
-    getline(cin, loai);
-    cout << "Phiên âm (" << p->getPhienam() << "): ";
-    getline(cin, phienam);
-    cout << "Nghĩa (" << p->getNghia() << "): ";
-    getline(cin, nghia);
-    cout << "Ví dụ (" << p->getVidu() << "): ";
-    getline(cin, vidu);
-    if(tudien.SuaTu(tu, loai, phienam, nghia, vidu)) {
-        cout << "Đã sửa thành công.\n";
-    }
-}
+//     cout << "SỬA TỪ\n";
+//     string tu, loai, phienam, nghia, vidu;
+//     cout << "Nhập từ cần sửa: "; getline(cin, tu);
+//     if(tu == "") {
+//         cout << "Lỗi: Từ rỗng.\n";
+//         return;
+//     }
+//     Word* p = tudien.TimKiem(tu);
+//     if(p == nullptr) {
+//         cout << "Lỗi: Không tồn tại từ trong tử điển.\n";
+//         return;
+//     }
+//     cout << "Loại từ (" << p->getLoai() << "): ";
+//     getline(cin, loai);
+//     cout << "Phiên âm (" << p->getPhienam() << "): ";
+//     getline(cin, phienam);
+//     cout << "Nghĩa (" << p->getNghia() << "): ";
+//     getline(cin, nghia);
+//     cout << "Ví dụ (" << p->getVidu() << "): ";
+//     getline(cin, vidu);
+//     if(tudien.SuaTu(tu, loai, phienam, nghia, vidu)) {
+//         cout << "Đã sửa thành công.\n";
+//     }
+// }
 
-bool validateNewPassword(const string& newPassword, const string& confirmPassword) {
-    if(newPassword == confirmPassword) return true;
-    cout << "Lỗi: Mật khẩu mới không chính xác.\n";
-    return false;
-}
+// bool validateNewPassword(const string& newPassword, const string& confirmPassword) {
+//     if(newPassword == confirmPassword) return true;
+//     cout << "Lỗi: Mật khẩu mới không chính xác.\n";
+//     return false;
+// }
 
-void UngDung::quanlyDoiMatKhau() {
-    cout << "ĐỔI MẬT KHẨU\n";
-    string oldPassword, newPassword, confirmPassword;
-    cout << "Nhập mật khẩu cũ: "; getline(cin, oldPassword);
-    do {
-        cout << "Nhập mật khẩu mới: "; getline(cin, newPassword);
-    } while(!validatePassword(newPassword));
+// void UngDung::quanlyDoiMatKhau() {
+//     cout << "ĐỔI MẬT KHẨU\n";
+//     string oldPassword, newPassword, confirmPassword;
+//     cout << "Nhập mật khẩu cũ: "; getline(cin, oldPassword);
+//     do {
+//         cout << "Nhập mật khẩu mới: "; getline(cin, newPassword);
+//     } while(!validatePassword(newPassword));
     
-    do {
-        cout << "Xác nhận mật khẩu mới: "; getline(cin, confirmPassword);
-    } while(!validateNewPassword(newPassword, confirmPassword));
+//     do {
+//         cout << "Xác nhận mật khẩu mới: "; getline(cin, confirmPassword);
+//     } while(!validateNewPassword(newPassword, confirmPassword));
     
-    if(currentUser->changePassword(oldPassword, newPassword)) {
-        cout << "Đổi mật khẩu thành công.\n";
-    }
-    else cout << "Lỗi: Mật khẩu cũ không chính xác.\n";
-}
+//     if(currentUser->changePassword(oldPassword, newPassword)) {
+//         cout << "Đổi mật khẩu thành công.\n";
+//     }
+//     else cout << "Lỗi: Mật khẩu cũ không chính xác.\n";
+// }
 
 void UngDung::quanlyHanhDongUser() {
     if(!window.isOpen()) window.create(VideoMode(1280, 800), "Từ Điển - Người dùng");
@@ -361,35 +361,14 @@ void UngDung::quanlyHanhDongAdmin() {
         return this->quanlyTraTu(pos, input);
     };
     ui.setHist(currentUser->getLichSuTimKiem());
-
-    // Đăng ký callback admin — UI sẽ gọi khi F1..F4 nhấn
-    ui.onAdminAdd = [this]() {
-        if(window.isOpen()) window.close();
-        quanlyThemTuMoi();
-        // sau khi thao tác console xong, window sẽ được tái tạo khi quay lại
-    };
-    ui.onAdminDelete = [this]() {
-        if(window.isOpen()) window.close();
-        quanlyXoaTu();
-    };
-    ui.onAdminEdit = [this]() {
-        if(window.isOpen()) window.close();
-        quanlySuaTu();
-    };
-    ui.onAdminChangePassword = [this]() {
-        if(window.isOpen()) window.close();
-        quanlyDoiMatKhau();
-    };
-
     ui.runAdmin(window, tudien, currentUser);
-
     currentUser = nullptr;
 }
 
 void UngDung::run() {
     bool signin_success = signin();
 
-    if (signin_success) {
+    if(signin_success) {
         cout << "\n[TEST RESULT] Dang nhap thanh cong!\n";
         if(currentUser != nullptr) {
             if(currentUser->isAdmin()) {
@@ -403,9 +382,9 @@ void UngDung::run() {
         }
     } 
     else {
-        cout << "\n[TEST RESULT] Dang nhap KHONG thanh cong hoac da thoat.\n";
+        cout << "\n[ERROR] Dang nhap KHONG thanh cong hoac da thoat.\n";
     }
     
-    cout << "Ket thuc chuong trinh test signin.\n";
+    cout << "Ket thuc chuong trinh.\n";
     currentUser = nullptr;
 }

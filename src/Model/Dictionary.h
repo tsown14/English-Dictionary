@@ -40,6 +40,9 @@ public:
     vector<string> CapNhatDanhSachTu(const string&, int, Word*&);
     void HienThiTu(Word*);
     int getSoLuongTu() const;
+    int SinhSoNgauNhien();
+    void dequyChonTuNgauNhien(Word*, int, int&, string&);
+    string ChonTuNgauNhien();
 };
 
 #endif
