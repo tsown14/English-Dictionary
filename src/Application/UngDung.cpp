@@ -126,7 +126,7 @@ bool UngDung::signin() {
     // Xóa message cũ nếu có
     ui.setLoginMessage("", false);
 
-    while (window.isOpen()) {
+    while(window.isOpen()) {
         Event e;
         while(window.pollEvent(e)) {
             if(e.type == Event::Closed) {
@@ -151,9 +151,11 @@ bool UngDung::signin() {
                 currentUser = it->second;
                 ui.setLoginMessage("Đăng nhập thành công", false);
                 ui.setAuthenticated(true);
+                ui.clearLoginInfo();
                 window.close();
                 return true;
-            } else {
+            }
+            else {
                 ui.setLoginMessage("Đăng nhập thất bại. Kiểm tra username và mật khẩu.", true);
             }
         }
@@ -347,7 +349,7 @@ void UngDung::quanlyHanhDongUser() {
 }
 
 void UngDung::quanlyHanhDongAdmin() {
-    if (!window.isOpen()) window.create(VideoMode(1280, 800), "Từ Điển - Admin");
+    if(!window.isOpen()) window.create(VideoMode(1280, 800), "Từ Điển - Admin");
     ui.loadFont({
         "C:/Windows/Fonts/arial.ttf",
         "C:/Windows/Fonts/segoeui.ttf",
@@ -366,25 +368,32 @@ void UngDung::quanlyHanhDongAdmin() {
 }
 
 void UngDung::run() {
-    bool signin_success = signin();
+    while(1) {
+        bool signin_success = signin();
 
-    if(signin_success) {
-        cout << "\n[TEST RESULT] Dang nhap thanh cong!\n";
-        if(currentUser != nullptr) {
-            if(currentUser->isAdmin()) {
-                cout << "Nguoi dung hien tai: " << currentUser->getUsername() << " (Admin)\n";
-                quanlyHanhDongAdmin();
-            } 
-            else {
-                cout << "Nguoi dung hien tai: " << currentUser->getUsername() << " (User)\n";
-                quanlyHanhDongUser();
+        if(signin_success) {
+            cout << "\n[TEST RESULT] Dang nhap thanh cong!\n";
+            if(currentUser != nullptr) {
+                if(currentUser->isAdmin()) {
+                    cout << "Nguoi dung hien tai: " << currentUser->getUsername() << " (Admin)\n";
+                    quanlyHanhDongAdmin();
+                }
+                else {
+                    cout << "Nguoi dung hien tai: " << currentUser->getUsername() << " (User)\n";
+                    quanlyHanhDongUser();
+                }
             }
+        } 
+        else {
+            cout << "\n[ERROR] Dang nhap KHONG thanh cong hoac da thoat.\n";
+            break;
         }
-    } 
-    else {
-        cout << "\n[ERROR] Dang nhap KHONG thanh cong hoac da thoat.\n";
+        
+        currentUser = nullptr;
+        ui.setAuthenticated(false);
+
+        if(ui.getShouldLogout() == false) break;
     }
     
     cout << "Ket thuc chuong trinh.\n";
-    currentUser = nullptr;
 }

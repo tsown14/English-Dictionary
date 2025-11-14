@@ -461,7 +461,7 @@ void LoginScreen::event(const Event& e, RenderWindow& w) {
         }
         
         if(loginBtn.getGlobalBounds().contains(m)) {
-            if (onLogin) onLogin(username, password);
+            if(onLogin) onLogin(username, password);
         }
     } 
     else if (e.type == Event::TextEntered) {
@@ -554,8 +554,13 @@ void LoginScreen::setMessage(const string& m, bool error) {
     else status.success(m);
 }
 
+void LoginScreen::clearInfo() {
+    username = "";
+    password = "";
+}
+
 // ============ MENU ============
-Menu::Menu(const Font& font) : f(font), fade(0) {
+Menu::Menu(const Font& font) : f(font), bb(f, "← Đăng xuất", 80, 700, 160, 50, Theme::LIGHT, Color(148,163,184)), fade(0) {
     t1.setFont(f);
     t1.setString(toUTF8("Từ Điển Tiếng Anh"));
     t1.setCharacterSize(56);
@@ -569,7 +574,7 @@ Menu::Menu(const Font& font) : f(font), fade(0) {
     t2.setFillColor(Theme::LIGHT);
     t2.setPosition(80,130);
     t2.setLineSpacing(1.5f);
-    
+
     struct D { string t,d; Color c; float x,y; };
     vector<D> data = {
         {"Tra Từ", "Tìm kiếm và tra cứu từ vựng\ntiếng Anh nhanh chóng", Color(79,70,229), 80,220},
@@ -586,12 +591,18 @@ Menu::Menu(const Font& font) : f(font), fade(0) {
 void Menu::event(const Event& e, RenderWindow& w) {
     if(e.type == Event::MouseButtonPressed && e.mouseButton.button == Mouse::Left) {
         auto p = w.mapPixelToCoords({e.mouseButton.x, e.mouseButton.y});
-        for(size_t i = 0; i < cards.size(); i++) {
-            if(cards[i].click(p)) {
-                auto c = cards[i].center();
-                for(int j = 0; j < 20; j++) parts.emplace_back(c.x, c.y, Theme::ACCENT);
-                if(onClick) onClick(i);
-                break;
+        if(bb.click(p)) {
+            bb.press();
+            if(onBack) onBack();
+        } 
+        else {
+            for(size_t i = 0; i < cards.size(); i++) {
+                if(cards[i].click(p)) {
+                    auto c = cards[i].center();
+                    for(int j = 0; j < 20; j++) parts.emplace_back(c.x, c.y, Theme::ACCENT);
+                    if(onClick) onClick(i);
+                    break;
+                }
             }
         }
     }
@@ -599,6 +610,7 @@ void Menu::event(const Event& e, RenderWindow& w) {
 
 void Menu::update(Vector2f m, float dt) {
     fade = min(1.f, fade + dt * 2);
+    bb.update(m, dt);
     for(auto& c : cards) c.update(m, dt);
     for(auto& p : parts) p.update(dt);
     parts.erase(remove_if(parts.begin(), parts.end(), [](auto& p){ return p.isDead(); }), parts.end());
@@ -619,6 +631,8 @@ void Menu::draw(RenderTarget& rt) {
     c2.a = fade * 255; 
     t2.setFillColor(c2); 
     rt.draw(t2);
+
+    bb.draw(rt);
     
     for(auto& c : cards) c.draw(rt);
     for(auto& p : parts) p.draw(rt);
@@ -1326,7 +1340,7 @@ DictionaryUI::DictionaryUI() {
     login = make_unique<LoginScreen>(f);
     loggedIn = false;
     login->onLogin = [this](const string& u, const string& p) {
-        if (onLogin) onLogin(u,p);
+        if(onLogin) onLogin(u,p);
     };
     menu = make_unique<Menu>(f);
     dict = make_unique<Dict>(f);
@@ -1383,7 +1397,7 @@ bool DictionaryUI::loadFont(const vector<string>& paths) {
 }
 
 void DictionaryUI::event(const Event& e, RenderWindow& w) {
-    if (!loggedIn) {
+    if(!loggedIn) {
         login->event(e, w);
         return;
     }
@@ -1397,7 +1411,7 @@ void DictionaryUI::event(const Event& e, RenderWindow& w) {
 }
 
 void DictionaryUI::update(Vector2f m, float dt) {
-    if (!loggedIn) {
+    if(!loggedIn) {
         login->update(m, dt);
         return;
     }
@@ -1411,7 +1425,7 @@ void DictionaryUI::update(Vector2f m, float dt) {
 }
 
 void DictionaryUI::draw(RenderTarget& rt) {
-    if (!loggedIn) {
+    if(!loggedIn) {
         login->draw(rt);
         return;
     }
@@ -1464,7 +1478,15 @@ DictionaryUI::Screen DictionaryUI::getScreen() {
 }
 
 void DictionaryUI::setLoginMessage(const string& msg, bool error) {
-    if (login) login->setMessage(msg, error);
+    if(login) login->setMessage(msg, error);
+}
+
+void DictionaryUI::clearLoginInfo() {
+    if(login) login->clearInfo();
+}
+
+bool DictionaryUI::getShouldLogout() {
+    return shouldLogout;
 }
 
 void DictionaryUI::setAuthenticated(bool v) { 
@@ -1477,6 +1499,8 @@ bool DictionaryUI::isAuthenticated() const {
 
 // **Chú ý: Xóa các liên kết thêm, sửa xóa từ trong giao diện user.
 void DictionaryUI::runUser(RenderWindow& window, Dictionary& dict, User* currentUser) {
+    shouldLogout = false;
+
     if (this->dict) {
         this->dict->onSuggest = [this](int pos, const string& s) {
             if(onSuggest) return onSuggest(pos, s);
@@ -1497,6 +1521,12 @@ void DictionaryUI::runUser(RenderWindow& window, Dictionary& dict, User* current
         // Add callback - THÊM MỚI
         this->dict->onAdd = [&dict](string word, const string& type, const string& phonetic, const string& meaning, const string& example) {
             return dict.ThemTuMoi(word, type, phonetic, meaning, example);
+        };
+    }
+
+    if(this->menu) {
+        this->menu->onBack = [this]() {
+            this->shouldLogout = true;
         };
     }
     
@@ -1524,6 +1554,9 @@ void DictionaryUI::runUser(RenderWindow& window, Dictionary& dict, User* current
             if(e.type == Event::KeyPressed && e.key.code == Keyboard::Escape) {
                 return;
             }
+            if(shouldLogout == true) {
+                return;
+            }
             event(e, window);
         }
 
@@ -1538,6 +1571,8 @@ void DictionaryUI::runUser(RenderWindow& window, Dictionary& dict, User* current
 }
 
 void DictionaryUI::runAdmin(RenderWindow& window, Dictionary& dict, User* currentUser) {
+    shouldLogout = false;
+
     if(this->dict) {
         // Suggest callback
         this->dict->onSuggest = [this](int pos, const string& s) {
@@ -1564,6 +1599,12 @@ void DictionaryUI::runAdmin(RenderWindow& window, Dictionary& dict, User* curren
             return dict.ThemTuMoi(word, type, phonetic, meaning, example);
         };
     }
+
+    if(this->menu) {
+        this->menu->onBack = [this]() {
+            this->shouldLogout = true;
+        };
+    }
     
     setHist(currentUser->getLichSuTimKiem());
 
@@ -1587,14 +1628,13 @@ void DictionaryUI::runAdmin(RenderWindow& window, Dictionary& dict, User* curren
     while (window.isOpen()) {
         Event e;
         while (window.pollEvent(e)) {
-            if (e.type == Event::Closed) return;
-            // if (e.type == Event::KeyPressed) {
-            //     if (e.key.code == Keyboard::Escape) return;
-            //     if (e.key.code == Keyboard::F1 && onAdminAdd) onAdminAdd();
-            //     if (e.key.code == Keyboard::F2 && onAdminDelete) onAdminDelete();
-            //     if (e.key.code == Keyboard::F3 && onAdminEdit) onAdminEdit();
-            //     if (e.key.code == Keyboard::F4 && onAdminChangePassword) onAdminChangePassword();
-            // }
+            if(e.type == Event::Closed) return;
+            if(e.type == Event::KeyPressed && e.key.code == Keyboard::Escape) {
+                return;
+            }
+            if(shouldLogout == true) {
+                return;
+            }
             event(e, window);
         }
 

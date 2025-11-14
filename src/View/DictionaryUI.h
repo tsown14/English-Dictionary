@@ -116,6 +116,7 @@ public:
     void draw(RenderTarget&);
     bool isSuccess() const;
     void setMessage(const string&, bool);
+    void clearInfo();
     function<void(const string&, const string&)> onLogin;
 };
 
@@ -124,6 +125,7 @@ class Menu {
     Text t1, t2;
     vector<Card> cards;
     vector<Particle> parts;
+    Btn bb;
     float fade;
 public:
     Menu(const Font&);
@@ -131,6 +133,7 @@ public:
     void update(Vector2f, float);
     void draw(RenderTarget&);
     function<void(int)> onClick;
+    function<void()> onBack;
 };
 
 class Dict {
@@ -249,6 +252,7 @@ private:
     unique_ptr<Sett> sett;
     Screen scr;
     bool loggedIn;
+    bool shouldLogout;
     
 public:
     function<void(const string&)> onSearch;
@@ -274,6 +278,8 @@ public:
     void toDict();
     Screen getScreen();
     void setLoginMessage(const string&, bool);
+    void clearLoginInfo();
+    bool getShouldLogout();
     void setAuthenticated(bool);
     bool isAuthenticated() const;
     void runUser(RenderWindow&, class Dictionary&, class User*);
