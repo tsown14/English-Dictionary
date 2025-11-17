@@ -1,6 +1,7 @@
 #ifndef DICTIONARYUI_H
 #define DICTIONARYUI_H
 
+#include "../Application/User.h"
 #include <SFML/Graphics.hpp>
 #include <string>
 #include <vector>
@@ -66,6 +67,7 @@ class Input {
     float foc, blink;
     bool focus;
 public:
+    Input() = default;
     Input(const Font&, const string&, float, float, float, float);
     void update(float);
     void draw(RenderTarget&);
@@ -104,8 +106,8 @@ public:
 
 class LoginScreen {
     const Font& f;
-    RectangleShape panel, userBox, passBox, loginBtn;
-    Text title, userLabel, passLabel, loginText, msg;
+    RectangleShape panel, userBox, passBox, loginBtn, registerBtn;
+    Text title, userLabel, passLabel, loginText, registerText, orText, msg;
     string username, password;
     bool typingUser, typingPass, success;
     Status status;
@@ -118,6 +120,25 @@ public:
     void setMessage(const string&, bool);
     void clearInfo();
     function<void(const string&, const string&)> onLogin;
+    function<void()> onRegister;
+};
+
+class RegisterScreen {
+    const Font& f;
+    Text title, userLabel, passLabel, confirmLabel, fullnameLabel, emailLabel, backText, registerText;
+    RectangleShape userBox, passBox, confirmBox, fullnameBox, emailBox, backBtn, registerBtn;
+    string username, password, confirmPass, fullname, email;
+    bool typingUser, typingPass, typingConfirm, typingFullname, typingEmail;
+    Status status;
+public:
+    RegisterScreen(const Font&);
+    void event(const Event&, RenderWindow&);
+    void update(Vector2f, float);
+    void draw(RenderTarget&);
+    void setMessage(const string&, bool);
+    void clearRegisterInfo();
+    function<void(const string&, const string&, const string&, const string&)> onRegister;
+    function<void()> onBack;
 };
 
 class Menu {
@@ -136,6 +157,97 @@ public:
     function<void()> onBack;
 };
 
+class GameScreen {
+    const Font& f;
+    Text title;
+    Btn bb;
+    vector<Card> gameCards;
+    vector<Particle> parts;
+public:
+    GameScreen(const Font&);
+    void event(const Event&, RenderWindow&);
+    void update(Vector2f, float);
+    void draw(RenderTarget&);
+    function<void()> onBack;
+    function<void(int)> onSelectGame;
+};
+
+class WordScrambleScreen {
+    const Font& f;
+    Text title, scoreText, scrambledText, hintText;
+    Input inp;
+    Btn submitBtn, hintBtn, skipBtn, bb;
+    Status st;
+    vector<string> words;
+    string currentWord, scrambled;
+    int score, wordIndex;
+    bool gameOver;
+    
+    void loadNewWord();
+    void scrambleWord();
+    void checkAnswer();
+    
+public:
+    WordScrambleScreen(const Font&);
+    void init(const vector<string>&);
+    void event(const Event&, RenderWindow&);
+    void update(Vector2f, float);
+    void draw(RenderTarget&);
+    function<void()> onBack;
+};
+
+class WordChainScreen {
+    const Font& f;
+    Text title, scoreText, lastWordText, instructionText;
+    Input inp;
+    Btn submitBtn, bb;
+    Status st;
+    vector<Text> chainHistory;
+    vector<string> usedWords;
+    string lastWord;
+    int score;
+    char requiredFirstChar;
+    
+    void checkWord(const string&);
+    
+public:
+    WordChainScreen(const Font&);
+    void init(const string& startWord);
+    void event(const Event&, RenderWindow&);
+    void update(Vector2f, float);
+    void draw(RenderTarget&);
+    function<void()> onBack;
+    function<bool(const string&)> onValidate;
+};
+
+class SpellingBeeScreen {
+    const Font& f;
+    Text title, scoreText, instructionText;
+    CircleShape centerCircle;
+    vector<CircleShape> outerCircles;
+    vector<Text> letters;
+    char centerLetter;
+    vector<char> outerLetters;
+    Input inp;
+    Btn submitBtn, shuffleBtn, bb;
+    Status st;
+    vector<Text> foundWords;
+    int score;
+    
+    void generateLetters();
+    void shuffleOuter();
+    void checkWord(const string&);
+    
+public:
+    SpellingBeeScreen(const Font&);
+    void init();
+    void event(const Event&, RenderWindow&);
+    void update(Vector2f, float);
+    void draw(RenderTarget&);
+    function<void()> onBack;
+    function<bool(const string&)> onValidate;
+};
+
 class Dict {
     const Font& f;
     Text title;
@@ -149,32 +261,26 @@ class Dict {
     int sugIndex;
     string prevInput;
     string lastShownWord;
-    // Edit Panel
+    bool isChanged;
+    User* currentUser;
+    
+    // Edit
     bool showEditPanel;
-    RectangleShape editOverlay;
     RectangleShape editPanel;
     Text editPanelTitle;
     Input editPhoneticInput, editTypeInput, editMeaningInput, editExampleInput;
     Btn saveEditBtn, cancelEditBtn;
-    bool isChanged;
 
-    // Add Panel
+    // Add
     bool showAddPanel;
-    RectangleShape addOverlay;
     RectangleShape addPanel;
     Text addPanelTitle;
     Input addWordInput, addPhoneticInput, addTypeInput, addMeaningInput, addExampleInput;
     Btn saveAddBtn, cancelAddBtn;
     
     void search();
-    void handleEditPanelEvent(const Event& e, RenderWindow& w);  // THÊM
-    void handleAddPanelEvent(const Event& e, RenderWindow& w);   // THÊM
-    void openEditPanel();   // THÊM
-    void closeEditPanel();  // THÊM
-    void openAddPanel();    // THÊM
-    void closeAddPanel();   // THÊM
-    void saveEdit();        // THÊM
-    void saveAdd();         // THÊM
+    void resetEditPanel();
+    void resetAddPanel();
 public:
     function<void()> onBack;
     function<void(const string&)> onSearch;
@@ -190,8 +296,8 @@ public:
     void showResult(const string& w, const string& p, const string& d, const string& e);
     void showNotFound(const string& w, const string& s);
     void clearResult();
-    void resetEditPanel();
-    void resetAddPanel();
+    User* getCurrentUser();
+    void setCurrentUser(User*);
 };
 
 class Fav {
@@ -225,44 +331,39 @@ public:
     function<void()> onClear;
 };
 
-class Sett {
-    const Font& f;
-    Text title;
-    Btn bb;
-    RectangleShape panel;
-    vector<Text> labels;
-public:
-    Sett(const Font&);
-    void event(const Event&, RenderWindow&);
-    void update(Vector2f, float);
-    void draw(RenderTarget&);
-    function<void()> onBack;
-};
-
 class DictionaryUI {
 public:
-    enum Screen { MENU, DICT, FAV, HIST, SETT };
+    enum Screen { MENU, DICT, GAME, FAV, HIST, GAME_SCRAMBLE, GAME_CHAIN, GAME_BEE };
 private:
     Font f;
     unique_ptr<LoginScreen> login;
+    unique_ptr<RegisterScreen> registerScreen;
     unique_ptr<Menu> menu;
     unique_ptr<Dict> dict;
+    unique_ptr<GameScreen> game;
     unique_ptr<Fav> fav;
     unique_ptr<Hist> hist;
-    unique_ptr<Sett> sett;
+    unique_ptr<WordScrambleScreen> scramble;
+    unique_ptr<WordChainScreen> chain;
+    unique_ptr<SpellingBeeScreen> bee;
     Screen scr;
     bool loggedIn;
     bool shouldLogout;
+    bool showingRegister;
     
 public:
     function<void(const string&)> onSearch;
     function<void()> onClearHist;
     function<vector<string>(int, const string&)> onSuggest;
-    // function<void()> onAdminAdd;
-    // function<void()> onAdminDelete;
-    // function<void()> onAdminEdit;
-    // function<void()> onAdminChangePassword;
+    function<void(int)> onGameSelected;
     function<void(const string&, const string&)> onLogin;
+    function<void(const string&, const string&, const string&, const string&)> onRegister;
+    function<vector<string>()> onGetRandomWords;
+
+    function<void()> onAdminAdd;
+    function<void()> onAdminDelete;
+    function<void()> onAdminEdit;
+    function<void()> onAdminChangePassword;
     
     DictionaryUI();
     bool loadFont(const vector<string>&);
@@ -280,8 +381,10 @@ public:
     void setLoginMessage(const string&, bool);
     void clearLoginInfo();
     bool getShouldLogout();
+    void setRegisterMessage(const string&, bool);
     void setAuthenticated(bool);
     bool isAuthenticated() const;
+    void setDictCurrentUser(User*);
     void runUser(RenderWindow&, class Dictionary&, class User*);
     void runAdmin(RenderWindow&, class Dictionary&, class User*);
 };

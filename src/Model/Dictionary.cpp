@@ -1,6 +1,7 @@
 #include "Dictionary.h"
 #include <fstream>
 #include <conio.h>
+#include <algorithm>
 #include <random>
 
 int Dictionary::GetHeight(Word* node) {
@@ -210,7 +211,7 @@ void Dictionary::ghiFile(const string& filename) {
     fo.close();
 }
 
-Dictionary::Dictionary(const string& filename) {
+Dictionary::Dictionary(const string& filename): soluongTu(0) {
     hashtable = new Word*[26](); // ngoặc tròn để gán mặc định nullptr
     if(docFile(filename) == false) {
         cout << "Loi: Khong the mo file!\n";
@@ -226,8 +227,11 @@ Dictionary::~Dictionary() {
 
 Word* Dictionary::TimKiem(const string& input) {
     if(input == "") return nullptr;
-    int index = TapTuDien(input);
-    return TimKiemAVL(hashtable[index], input);
+    // Chuyển đổi thành chữ thường
+    string key = input;
+    transform(key.begin(), key.end(), key.begin(), ::tolower);
+    int index = TapTuDien(key);
+    return TimKiemAVL(hashtable[index], key);
 }
 
 int Dictionary::DemSoTu() {

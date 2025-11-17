@@ -29,9 +29,9 @@ public:
     virtual bool isAdmin();
     bool authenticate(const string&);
     virtual void HienThiThongTin();
-    bool changePassword(const string&, const string&);
     void themvaoLichSu(const string&);
     void hienthiLichSu();
+    void clearLichSu();
 };
 
 class RegularUser : public User {
