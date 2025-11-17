@@ -77,14 +77,6 @@ void User::HienThiThongTin() {
 
 }
 
-bool User::changePassword(const string& oldPassword, const string& newPassword) {
-    if(authenticate(oldPassword)) {
-        password = newPassword;
-        return true;
-    }
-    return false;
-}
-
 void User::themvaoLichSu(const string& tu) {
     lichsuTimKiem.remove(tu);
     if(lichsuTimKiem.size() == 10) lichsuTimKiem.pop_back();
@@ -101,6 +93,10 @@ void User::hienthiLichSu() {
     for(string tu : lichsuTimKiem) {
         cout << i++ << ". " << tu << "\n";
     }
+}
+
+void User::clearLichSu() {
+    lichsuTimKiem.clear();
 }
 
 RegularUser::RegularUser(const string& username, const string& password, const string& fullname, const string& email):User(username, password, fullname, email) {

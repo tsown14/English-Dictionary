@@ -9,6 +9,7 @@ using namespace std;
 class Dictionary {
 private:
     Word** hashtable;
+    int soluongTu;
     
     int GetHeight(Word*);
     int GetBalance(Word*);
@@ -38,6 +39,10 @@ public:
     bool ThemTuMoi(string&, const string&, const string&, const string&, const string&);
     vector<string> CapNhatDanhSachTu(const string&, int, Word*&);
     void HienThiTu(Word*);
+    int getSoLuongTu() const;
+    int SinhSoNgauNhien();
+    void dequyChonTuNgauNhien(Word*, int, int&, string&);
+    string ChonTuNgauNhien();
 };
 
 #endif

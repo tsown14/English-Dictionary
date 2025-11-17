@@ -1,6 +1,8 @@
 #include "Dictionary.h"
 #include <fstream>
 #include <conio.h>
+#include <algorithm>
+#include <random>
 
 int Dictionary::GetHeight(Word* node) {
     if(node == nullptr) return 0;
@@ -64,6 +66,8 @@ Word* Dictionary::ThemVaoAVL(Word* root, Word* p) {
         p->setLeft(nullptr);
         p->setRight(nullptr);
         p->setHeight(1);
+        ++soluongTu;
+        cout << "So luong tu trong tu dien: " << soluongTu << "\n";
         return p;
     }
 
@@ -122,11 +126,15 @@ Word* Dictionary::XoaTuAVL(Word* root, const string& input) {
         if(root->getLeft() == nullptr) {
             Word* temp = root->getRight();
             delete root;
+            --soluongTu;
+            cout << "So luong tu trong tu dien: " << soluongTu << "\n";
             return temp;
         } 
 		else if(root->getRight() == nullptr) {
             Word* temp = root->getLeft();
             delete root;
+            --soluongTu;
+            cout << "So luong tu trong tu dien: " << soluongTu << "\n";
             return temp;
         }
 		else {
@@ -203,23 +211,27 @@ void Dictionary::ghiFile(const string& filename) {
     fo.close();
 }
 
-Dictionary::Dictionary(const string& filename) {
+Dictionary::Dictionary(const string& filename): soluongTu(0) {
     hashtable = new Word*[26](); // ngoặc tròn để gán mặc định nullptr
     if(docFile(filename) == false) {
-        cout << "Lỗi: Không thể mở file!\n";
+        cout << "Loi: Khong the mo file!\n";
     }
+    cout << "So luong tu trong tu dien: " << soluongTu << "\n";
 }
 
 Dictionary::~Dictionary() {
-    ghiFile("C:/Users/TUF/Desktop/PBL2/data/test_vocabulary.txt");
+    ghiFile("C:/Users/sonph/OneDrive/Desktop/PBL2/data/test_vocabulary.txt");
     cleanUp();
-    cout << "Đã dọn dẹp từ điển!\n";
+    cout << "Da don dep tu dien!\n";
 }
 
 Word* Dictionary::TimKiem(const string& input) {
     if(input == "") return nullptr;
-    int index = TapTuDien(input);
-    return TimKiemAVL(hashtable[index], input);
+    // Chuyển đổi thành chữ thường
+    string key = input;
+    transform(key.begin(), key.end(), key.begin(), ::tolower);
+    int index = TapTuDien(key);
+    return TimKiemAVL(hashtable[index], key);
 }
 
 int Dictionary::DemSoTu() {
@@ -292,4 +304,38 @@ void Dictionary::HienThiTu(Word* p) {
     cout << p->getLoai() << endl;
     cout << p->getNghia() << endl;
     cout << p->getVidu() << endl;
+}
+
+int Dictionary::getSoLuongTu() const {
+    return soluongTu;
+}
+
+int Dictionary::SinhSoNgauNhien() {
+    random_device rd;
+    mt19937 gen(rd());
+    uniform_int_distribution<> dis(1, soluongTu);
+    int soNgauNhien = dis(gen);
+    return soNgauNhien;
+}
+
+void Dictionary::dequyChonTuNgauNhien(Word* root, int soNgauNhien, int& dem, string& tu) {
+    if(root == nullptr || dem == soNgauNhien) return;
+    dequyChonTuNgauNhien(root->getLeft(), soNgauNhien, dem, tu);
+    if(dem == soNgauNhien) {
+        tu = root->getTu();
+        return;
+    }
+    else ++dem;
+    dequyChonTuNgauNhien(root->getRight(), soNgauNhien, dem, tu);
+}
+
+string Dictionary::ChonTuNgauNhien() {
+    string tuNgauNhien = "";
+    int soNgauNhien = SinhSoNgauNhien();
+    int dem = 1;
+    for(int i = 0; i < 26; i++) {
+        dequyChonTuNgauNhien(hashtable[i], soNgauNhien, dem, tuNgauNhien);
+        if(dem == soNgauNhien) break;
+    }
+    return tuNgauNhien;
 }

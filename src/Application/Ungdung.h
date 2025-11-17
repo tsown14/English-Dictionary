@@ -20,16 +20,15 @@ private:
     
     bool loadUsers(const string&);
     bool signin();
-    bool signup();    
+    bool signup(const string&, const string&,const string&, const string&);    
 
     void quanlyHanhDongUser();
     void quanlyHanhDongAdmin();
-
     vector<string> quanlyTraTu(int pos, const string& input);
-    void quanlyThemTuMoi();
-    void quanlyXoaTu();
-    void quanlySuaTu();
-    void quanlyDoiMatKhau();
+    void handleRegister(const string& u, const string& p,const string&, const string&);
+    bool handleLogin(const string&, const string&);
+
+    void setupGameCallbacks();  
 public:
     UngDung(const string&, const string&);
     ~UngDung();
