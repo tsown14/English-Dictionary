@@ -2,6 +2,9 @@
 #define DICTIONARYUI_H
 
 #include "../Application/User.h"
+#include "../Model/WordScrambleGame.h"
+#include "../Model/WordChainGame.h"
+#include "../Model/SpellingBeeGame.h"
 #include <SFML/Graphics.hpp>
 #include <string>
 #include <vector>
@@ -173,26 +176,24 @@ public:
 };
 
 class WordScrambleScreen {
+private:
+    WordScrambleGame gameLogic; 
+
     const Font& f;
     Text title, scoreText, scrambledText, hintText;
     Input inp;
     Btn submitBtn, hintBtn, skipBtn, bb;
     Status st;
-    vector<string> words;
-    string currentWord, scrambled;
-    int score, wordIndex;
-    bool gameOver;
-    
-    void loadNewWord();
-    void scrambleWord();
-    void checkAnswer();
-    
+
+    // Helper để cập nhật text trên màn hình từ dữ liệu Logic
+    void updateUI(); 
 public:
-    WordScrambleScreen(const Font&);
-    void init(const vector<string>&);
-    void event(const Event&, RenderWindow&);
-    void update(Vector2f, float);
-    void draw(RenderTarget&);
+    WordScrambleScreen(const Font& font);
+    void init(const vector<string>& wordList);
+    void event(const Event& e, RenderWindow& w);
+    void update(Vector2f m, float dt);
+    void draw(RenderTarget& rt);
+    
     function<void()> onBack;
 };
 
@@ -202,20 +203,18 @@ class WordChainScreen {
     Input inp;
     Btn submitBtn, bb;
     Status st;
-    vector<Text> chainHistory;
-    vector<string> usedWords;
-    string lastWord;
-    int score;
-    char requiredFirstChar;
     
-    void checkWord(const string&);
-    
+    WordChainGame gameLogic;
+
+    void processInput(const string& word);
+    void updateUI();
 public:
     WordChainScreen(const Font&);
     void init(const string& startWord);
     void event(const Event&, RenderWindow&);
     void update(Vector2f, float);
     void draw(RenderTarget&);
+
     function<void()> onBack;
     function<bool(const string&)> onValidate;
 };
@@ -226,24 +225,25 @@ class SpellingBeeScreen {
     CircleShape centerCircle;
     vector<CircleShape> outerCircles;
     vector<Text> letters;
-    char centerLetter;
-    vector<char> outerLetters;
+    
     Input inp;
     Btn submitBtn, shuffleBtn, bb;
     Status st;
-    vector<Text> foundWords;
-    int score;
+
+    vector<Text> foundWordsUI;
+
+    SpellingBeeGame gameLogic;
     
-    void generateLetters();
-    void shuffleOuter();
-    void checkWord(const string&);
-    
+    void updateUI();
+    void updateFoundList();
+    void processInput();
 public:
     SpellingBeeScreen(const Font&);
     void init();
     void event(const Event&, RenderWindow&);
     void update(Vector2f, float);
     void draw(RenderTarget&);
+    
     function<void()> onBack;
     function<bool(const string&)> onValidate;
 };

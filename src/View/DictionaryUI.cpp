@@ -5,12 +5,11 @@
 #include <math.h>
 
 namespace Theme {
-    Color BG{245,247,250}, ACCENT{79,70,229}, HOVER{99,102,241}, TEXT{30,41,59},
-          LIGHT{100,116,139}, BORDER{226,232,240}, SUCCESS{34,197,94}, ERROR{239,68,68};
+    Color BG{245,247,250}, ACCENT{79,70,229}, HOVER{99,102,241}, TEXT{30,41,59}, LIGHT{100,116,139}, BORDER{226,232,240}, SUCCESS{34,197,94}, ERROR{239,68,68};
 }
 
 string toLower(string s) {
-    transform(s.begin(), s.end(), s.begin(), [](auto c){ return tolower(c); });
+    transform(s.begin(), s.end(), s.begin(), [](unsigned char c){ return std::tolower(c); });
     return s;
 }
 
@@ -2121,8 +2120,8 @@ WordScrambleScreen::WordScrambleScreen(const Font& font)
       hintBtn(f, "Gợi Ý", 595, 490, 140, 55, Theme::SUCCESS, Color(22,163,74)),
       skipBtn(f, "Bỏ Qua", 755, 490, 140, 55, Theme::LIGHT, Color(148,163,184)),
       bb(f, "← Menu Game", 50, 50, 180, 55, Theme::LIGHT, Color(148,163,184)),
-      st(f, 640, 580),
-      score(0), wordIndex(0), gameOver(false) {
+      st(f, 640, 580)
+{
     
     title.setFont(f);
     title.setString(toUTF8("Sắp Xếp Chữ"));
@@ -2148,49 +2147,25 @@ WordScrambleScreen::WordScrambleScreen(const Font& font)
 }
 
 void WordScrambleScreen::init(const vector<string>& wordList) {
-    words = wordList;
-    score = 0;
-    wordIndex = 0;
-    gameOver = false;
-    loadNewWord();
-}
-
-void WordScrambleScreen::loadNewWord() {
-    if(wordIndex >= words.size()) {
-        gameOver = true;
-        return;
-    }
-    currentWord = words[wordIndex++];
-    scrambleWord();
+    gameLogic.start(wordList);
     inp.clear();
     hintText.setString("");
+    updateUI();
 }
 
-void WordScrambleScreen::scrambleWord() {
-    scrambled = currentWord;
-    for(int i = 0; i < 20; i++) {
-        int a = rand() % scrambled.size();
-        int b = rand() % scrambled.size();
-        swap(scrambled[a], scrambled[b]);
+void WordScrambleScreen::updateUI() {
+    // Hàm này đồng bộ dữ liệu từ Logic -> UI
+    if(!gameLogic.isOver()) {
+        scrambledText.setString(toUTF8(gameLogic.getScrambledWord()));
+        auto b = scrambledText.getLocalBounds();
+        scrambledText.setPosition(640 - b.width/2, 250);
     }
-    scrambledText.setString(toUTF8(scrambled));
-    auto b = scrambledText.getLocalBounds();
-    scrambledText.setPosition(640 - b.width/2, 250);
-}
-
-void WordScrambleScreen::checkAnswer() {
-    string answer = toLower(inp.get());
-    if(answer == currentWord) {
-        score += 10;
-        st.success("Chính xác! +10 điểm");
-        loadNewWord();
-    }
-    else {
-        st.error("Sai rồi! Thử lại nhé");
-    }
+    scoreText.setString(toUTF8("Điểm: " + to_string(gameLogic.getScore())));
 }
 
 void WordScrambleScreen::event(const Event& e, RenderWindow& w) {
+    bool gameOver = gameLogic.isOver();
+
     if(e.type == Event::TextEntered && !gameOver) {
         uint32_t u = e.text.unicode;
         if(u >= 32 && u < 127) inp.add((char)u);
@@ -2198,8 +2173,21 @@ void WordScrambleScreen::event(const Event& e, RenderWindow& w) {
     
     if(e.type == Event::KeyPressed) {
         if(e.key.code == Keyboard::BackSpace && !gameOver) inp.del();
-        if(e.key.code == Keyboard::Enter && !gameOver) checkAnswer();
-        if(e.key.code == Keyboard::Escape) { if(onBack) onBack(); }
+        if(e.key.code == Keyboard::Enter && !gameOver) {
+            if(gameLogic.checkAnswer(inp.get())) {
+                st.success("Chính xác! +10 điểm");
+                gameLogic.nextWord();
+                inp.clear();
+                hintText.setString("");
+                updateUI();
+            }
+            else {
+                st.error("Sai rồi! Thử lại nhé");
+            }
+        }
+        if(e.key.code == Keyboard::Escape) {
+            if(onBack) onBack();
+        }
     }
     
     if(e.type == Event::MouseButtonPressed && e.mouseButton.button == Mouse::Left) {
@@ -2215,22 +2203,32 @@ void WordScrambleScreen::event(const Event& e, RenderWindow& w) {
             
             if(submitBtn.click(p)) {
                 submitBtn.press();
-                checkAnswer();
+                if(gameLogic.checkAnswer(inp.get())) {
+                    st.success("Chính xác! +10 điểm");
+                    gameLogic.nextWord();
+                    inp.clear();
+                    hintText.setString("");
+                    updateUI();
+                }
+                else {
+                    st.error("Sai rồi! Thử lại nhé");
+                }
             }
             
             if(hintBtn.click(p)) {
                 hintBtn.press();
-                if(currentWord.length() > 0) {
-                    hintText.setString(toUTF8("Gợi ý: Bắt đầu bằng '" + string(1, currentWord[0]) + "'"));
-                    auto b = hintText.getLocalBounds();
-                    hintText.setPosition(640 - b.width/2, 360);
-                }
+                hintText.setString(toUTF8(gameLogic.getHint()));
+                auto b = hintText.getLocalBounds();
+                hintText.setPosition(640 - b.width/2, 360);
             }
             
             if(skipBtn.click(p)) {
                 skipBtn.press();
-                st.error("Đáp án: " + currentWord);
-                loadNewWord();
+                st.error("Đáp án: " + gameLogic.getCurrentAnswer());
+                gameLogic.nextWord();
+                inp.clear();
+                hintText.setString("");
+                updateUI();
             }
         }
     }
@@ -2238,14 +2236,13 @@ void WordScrambleScreen::event(const Event& e, RenderWindow& w) {
 
 void WordScrambleScreen::update(Vector2f m, float dt) {
     bb.update(m, dt);
-    if(!gameOver) {
+    if(!gameLogic.isOver()) {
         inp.update(dt);
         submitBtn.update(m, dt);
         hintBtn.update(m, dt);
         skipBtn.update(m, dt);
     }
     st.update(dt);
-    scoreText.setString(toUTF8("Điểm: " + to_string(score)));
 }
 
 void WordScrambleScreen::draw(RenderTarget& rt) {
@@ -2257,10 +2254,10 @@ void WordScrambleScreen::draw(RenderTarget& rt) {
     rt.draw(scoreText);
     bb.draw(rt);
     
-    if(gameOver) {
+    if(gameLogic.isOver()) {
         Text gameOverText;
         gameOverText.setFont(f);
-        gameOverText.setString(toUTF8("Trò chơi kết thúc!\nĐiểm số: " + to_string(score)));
+        gameOverText.setString(toUTF8("Trò chơi kết thúc!\nĐiểm số: " + to_string(gameLogic.getScore())));
         gameOverText.setCharacterSize(48);
         gameOverText.setFillColor(Theme::ACCENT);
         gameOverText.setStyle(Text::Bold);
@@ -2292,8 +2289,8 @@ WordChainScreen::WordChainScreen(const Font& font)
       inp(f, "Nhập từ tiếp theo...", 290, 400, 700, 60),
       submitBtn(f, "Gửi", 540, 490, 200, 55, Theme::ACCENT, Theme::HOVER),
       bb(f, "← Menu Game", 50, 50, 180, 55, Theme::LIGHT, Color(148,163,184)),
-      st(f, 640, 580),
-      score(0), requiredFirstChar(' ') {
+      st(f, 640, 580)
+{
     
     title.setFont(f);
     title.setString(toUTF8("Nối Từ"));
@@ -2319,61 +2316,49 @@ WordChainScreen::WordChainScreen(const Font& font)
 }
 
 void WordChainScreen::init(const string& startWord) {
-    lastWord = startWord;
-    usedWords.clear();
-    usedWords.push_back(lastWord);
-    chainHistory.clear();
-    score = 0;
-    requiredFirstChar = lastWord.back();
-    
-    lastWordText.setString(toUTF8(lastWord));
-    auto b = lastWordText.getLocalBounds();
-    lastWordText.setPosition(640 - b.width/2, 220);
-    
-    instructionText.setString(toUTF8("Nhập từ bắt đầu bằng '" + string(1, requiredFirstChar) + "'"));
-    auto b2 = instructionText.getLocalBounds();
-    instructionText.setPosition(640 - b2.width/2, 305);
+    gameLogic.setValidator(onValidate);
+    gameLogic.start(startWord);
+
+    inp.clear();
+    updateUI();
 }
 
-void WordChainScreen::checkWord(const string& word) {
-    string lower = toLower(word);
-    
-    if(lower.empty()) {
-        st.error("Vui lòng nhập từ");
-        return;
-    }
-    
-    if(lower[0] != requiredFirstChar) {
-        st.error("Từ phải bắt đầu bằng '" + string(1, requiredFirstChar) + "'");
-        return;
-    }
-    
-    if(find(usedWords.begin(), usedWords.end(), lower) != usedWords.end()) {
-        st.error("Từ đã được sử dụng!");
-        return;
-    }
-    
-    if(onValidate && !onValidate(lower)) {
-        st.error("Từ không có trong từ điển");
-        return;
-    }
-    
-    usedWords.push_back(lower);
-    lastWord = lower;
-    requiredFirstChar = lastWord.back();
-    score += 10;
-    
-    st.success("Chính xác! +10 điểm");
-    
-    lastWordText.setString(toUTF8(lastWord));
+void WordChainScreen::updateUI() {
+    // Đồng bộ dữ liệu từ Logic -> UI
+    lastWordText.setString(toUTF8(gameLogic.getLastWord()));
     auto b = lastWordText.getLocalBounds();
     lastWordText.setPosition(640 - b.width/2, 220);
     
-    instructionText.setString(toUTF8("Nhập từ bắt đầu bằng '" + string(1, requiredFirstChar) + "'"));
+    char req = gameLogic.getRequiredChar();
+    instructionText.setString(toUTF8("Nhập từ bắt đầu bằng '" + string(1, req) + "'"));
     auto b2 = instructionText.getLocalBounds();
-    instructionText.setPosition(640 - b2.width/2, 300);
+    instructionText.setPosition(640 - b2.width/2, 305);
+
+    scoreText.setString(toUTF8("Điểm: " + to_string(gameLogic.getScore())));
+}
+
+void WordChainScreen::processInput(const string& word) {
+    ChainResult res = gameLogic.submitWord(word);
     
-    inp.clear();
+    switch(res) {
+        case ChainResult::EMPTY:
+            st.error("Vui lòng nhập từ");
+            break;
+        case ChainResult::WRONG_START:
+            st.error("Từ phải bắt đầu bằng '" + string(1, gameLogic.getRequiredChar()) + "'");
+            break;
+        case ChainResult::REUSED:
+            st.error("Từ đã được sử dụng!");
+            break;
+        case ChainResult::NOT_IN_DICT:
+            st.error("Từ không có trong từ điển");
+            break;
+        case ChainResult::SUCCESS:
+            st.success("Chính xác! +10 điểm");
+            inp.clear();
+            updateUI();
+            break;
+    }
 }
 
 void WordChainScreen::event(const Event& e, RenderWindow& w) {
@@ -2384,7 +2369,7 @@ void WordChainScreen::event(const Event& e, RenderWindow& w) {
     
     if(e.type == Event::KeyPressed) {
         if(e.key.code == Keyboard::BackSpace) inp.del();
-        if(e.key.code == Keyboard::Enter) checkWord(inp.get());
+        if(e.key.code == Keyboard::Enter) processInput(inp.get());
         if(e.key.code == Keyboard::Escape) {
             if(onBack) onBack();
         }
@@ -2402,7 +2387,7 @@ void WordChainScreen::event(const Event& e, RenderWindow& w) {
         
         if(submitBtn.click(p)) {
             submitBtn.press();
-            checkWord(inp.get());
+            processInput(inp.get());
         }
     }
 }
@@ -2412,7 +2397,6 @@ void WordChainScreen::update(Vector2f m, float dt) {
     inp.update(dt);
     submitBtn.update(m, dt);
     st.update(dt);
-    scoreText.setString(toUTF8("Điểm: " + to_string(score)));
 }
 
 void WordChainScreen::draw(RenderTarget& rt) {
@@ -2450,9 +2434,10 @@ void WordChainScreen::draw(RenderTarget& rt) {
     rt.draw(histTitle);
     
     string chain = "";
-    for(size_t i = 0; i < usedWords.size(); i++) {
-        chain += usedWords[i];
-        if(i < usedWords.size() - 1) chain += " → ";
+    const auto& words = gameLogic.getUsedWords();
+    for(size_t i = 0; i < words.size(); i++) {
+        chain += words[i];
+        if(i < words.size() - 1) chain += " → ";
     }
     Text histText(toUTF8(chain), f, 16);
     histText.setFillColor(Theme::LIGHT);
@@ -2466,8 +2451,8 @@ SpellingBeeScreen::SpellingBeeScreen(const Font& font)
       submitBtn(f, "Gửi", 450, 590, 180, 55, Theme::ACCENT, Theme::HOVER),
       shuffleBtn(f, "Xáo Trộn", 650, 590, 180, 55, Theme::SUCCESS, Color(22,163,74)),
       bb(f, "← Menu Game", 50, 50, 180, 55, Theme::LIGHT, Color(148,163,184)),
-      st(f, 640, 680),
-      score(0) {
+      st(f, 640, 680)
+{
     
     title.setFont(f);
     title.setString(toUTF8("Spelling Bee"));
@@ -2506,166 +2491,94 @@ SpellingBeeScreen::SpellingBeeScreen(const Font& font)
         c.setPosition(x, y);
         outerCircles.push_back(c);
     }
-}
 
-void SpellingBeeScreen::init() {
-    score = 0;
-    foundWords.clear();
-    generateLetters();
-    inp.clear();
-}
-
-void SpellingBeeScreen::generateLetters() {
-    struct LetterSet {
-        char center;
-        string outer;
-    };
-    vector<LetterSet> sets = {
-        {'a', "rnestl"},  
-        {'e', "rdanot"},
-        {'i', "ngtrsh"}, 
-        {'o', "rndstw"},
-        {'a', "mlrtpy"}, 
-        {'e', "lcrtns"}, 
-        {'i', "mlktpn"},
-        {'o', "clrstm"},  
-        {'a', "bcdegr"},  
-        {'e', "hlmnps"}, 
-        {'i', "cdflst"},
-        {'o', "bfglnt"}, 
-        {'u', "dgmnrt"},
-        {'a', "chknps"}, 
-        {'e', "bdfgkw"},  
-        {'i', "bgmnvw"},  
-    };
-    
-    if(rand() % 3 == 0){
-        const string vowels = "aeiou";
-        const string common = "rstlndeahiom"; 
-        
-        char centerVowel = vowels[rand() % vowels.length()];
-        string outerRandom = "";
-        
-        for(int i = 0; i < 3 + rand() % 2; i++) {
-            char c = common[rand() % common.length()];
-            if(c != centerVowel && outerRandom.find(c) == string::npos) {
-                outerRandom += c;
-            }
-        }
-        
-        for(int i = 0; i < 1 + rand() % 2; i++) {
-            char v = vowels[rand() % vowels.length()];
-            if(v != centerVowel && outerRandom.find(v) == string::npos) {
-                outerRandom += v;
-            }
-        }
-        
-        while(outerRandom.length() < 6) {
-            char c = common[rand() % common.length()];
-            if(c != centerVowel && outerRandom.find(c) == string::npos) {
-                outerRandom += c;
-            }
-        }
-        
-        sets.push_back({centerVowel, outerRandom.substr(0, 6)});
-    }
-    
-    int idx = rand() % sets.size();
-    centerLetter = sets[idx].center;
-    
-    outerLetters.clear();
-    for(char c : sets[idx].outer) {
-        outerLetters.push_back(c);
-    }
-    
-    letters.clear();
-    
-    // Center letter
-    Text ct;
-    ct.setFont(f);
-    ct.setString(string(1, toupper(centerLetter)));
-    ct.setCharacterSize(40);
-    ct.setFillColor(Theme::TEXT);
-    ct.setStyle(Text::Bold);
-    auto b = ct.getLocalBounds();
-    ct.setPosition(640 - b.width/2, 330 - b.height/2 - 5);
-    letters.push_back(ct);
-    
-    // Outer letters
-    for(int i = 0; i < 6; i++) {
+    // Setup Text Placeholders for letters (0 = center, 1-6 = outer)
+    // Chúng ta tạo sẵn 7 đối tượng Text, nội dung sẽ được updateUI set sau
+    for(int i = 0; i < 7; i++) {
         Text t;
         t.setFont(f);
-        t.setString(string(1, toupper(outerLetters[i])));
         t.setCharacterSize(36);
         t.setFillColor(Theme::TEXT);
         t.setStyle(Text::Bold);
-        float angle = i * 60.0f * 3.14159f / 180.0f;
-        float x = 640 + cos(angle) * 120;
-        float y = 330 + sin(angle) * 120;
-        auto lb = t.getLocalBounds();
-        t.setPosition(x - lb.width/2, y - lb.height/2 - 5);
         letters.push_back(t);
     }
 }
 
-void SpellingBeeScreen::shuffleOuter() {
-    generateLetters();
-    for(int i = 0; i < 10; i++) {
-        int a = rand() % 6;
-        int b = rand() % 6;
-        swap(outerLetters[a], outerLetters[b]);
+void SpellingBeeScreen::init() {
+    gameLogic.setValidator(onValidate);
+    gameLogic.start();
+
+    inp.clear();
+    foundWordsUI.clear();
+    updateUI();
+}
+
+void SpellingBeeScreen::updateUI() {
+    // 1. Cập nhật chữ cái trung tâm
+    char c = gameLogic.getCenterLetter();
+    letters[0].setString(string(1, toupper(c)));
+    letters[0].setCharacterSize(40);
+    auto b = letters[0].getLocalBounds();
+    letters[0].setPosition(640 - b.width/2, 330 - b.height/2 - 8); // Căn giữa vòng tròn vàng
+
+    // 2. Cập nhật chữ cái xung quanh
+    const auto& outer = gameLogic.getOuterLetters();
+    for(size_t i = 0; i < outer.size(); i++) {
+        letters[i+1].setString(string(1, toupper(outer[i])));
+        float angle = i * 60.0f * 3.14159f / 180.0f;
+        float x = 640 + cos(angle) * 120;
+        float y = 330 + sin(angle) * 120;
+        auto lb = letters[i+1].getLocalBounds();
+        letters[i+1].setPosition(x - lb.width/2, y - lb.height/2 - 5);
     }
+
+    // 3. Cập nhật điểm
+    scoreText.setString(toUTF8("Điểm: " + to_string(gameLogic.getScore())));
+}
+
+void SpellingBeeScreen::updateFoundList() {
+    // Đồng bộ danh sách hiển thị từ Logic
+    foundWordsUI.clear();
+    const auto& words = gameLogic.getFoundWords();
     
-    for(int i = 0; i < 6; i++) {
-        letters[i+1].setString(string(1, toupper(outerLetters[i])));
+    float y = 230;
+    for(const string& w : words) {
+        if(y > 550) break; // Giới hạn hiển thị
+        Text t(toUTF8(w), f, 18);
+        t.setFillColor(Theme::TEXT);
+        t.setPosition(50, y);
+        foundWordsUI.push_back(t);
+        y += 25;
     }
 }
 
-void SpellingBeeScreen::checkWord(const string& word) {
-    string lower = toLower(word);
-    
-    if(lower.length() < 1) {
-        st.error("Từ phải có ít nhất 1 chữ cái");
-        return;
-    }
-    
-    if(lower.find(centerLetter) == string::npos) {
-        st.error("Từ phải chứa chữ cái trung tâm '" + string(1, centerLetter) + "'");
-        return;
-    }
-    
-    string available = string(1, centerLetter);
-    for(char c : outerLetters) available += c;
-    
-    for(char c : lower) {
-        if(available.find(c) == string::npos) {
-            st.error("Chỉ được dùng các chữ cái đã cho");
-            return;
-        }
-    }
-    
-    // Check if already found
-    for(auto& t : foundWords) {
-        if(t.getString() == toUTF8(lower)) {
+void SpellingBeeScreen::processInput() {
+    string word = inp.get();
+    BeeResult res = gameLogic.submitWord(word);
+
+    switch(res) {
+        case BeeResult::SUCCESS:
+            st.success("Đúng! +" + to_string(word.length()) + " điểm");
+            inp.clear();
+            updateUI();
+            updateFoundList();
+            break;
+        case BeeResult::TOO_SHORT:
+            st.error("Từ quá ngắn");
+            break;
+        case BeeResult::MISSING_CENTER:
+            st.error("Thiếu chữ cái trung tâm '" + string(1, toupper(gameLogic.getCenterLetter())) + "'");
+            break;
+        case BeeResult::INVALID_CHAR:
+            st.error("Chứa ký tự không hợp lệ");
+            break;
+        case BeeResult::ALREADY_FOUND:
             st.error("Từ đã tìm thấy rồi");
-            return;
-        }
+            break;
+        case BeeResult::NOT_IN_DICT:
+            st.error("Từ không có trong từ điển");
+            break;
     }
-    
-    if(onValidate && !onValidate(lower)) {
-        st.error("Từ không có trong từ điển");
-        return;
-    }
-    
-    int points = lower.length();
-    score += points;
-    st.success("Đúng! +" + to_string(points) + " điểm");
-    
-    Text t(toUTF8(lower), f, 18);
-    t.setFillColor(Theme::TEXT);
-    foundWords.push_back(t);
-    
-    inp.clear();
 }
 
 void SpellingBeeScreen::event(const Event& e, RenderWindow& w) {
@@ -2676,7 +2589,7 @@ void SpellingBeeScreen::event(const Event& e, RenderWindow& w) {
     
     if(e.type == Event::KeyPressed) {
         if(e.key.code == Keyboard::BackSpace) inp.del();
-        if(e.key.code == Keyboard::Enter) checkWord(inp.get());
+        if(e.key.code == Keyboard::Enter) processInput();
         if(e.key.code == Keyboard::Escape) {
             if(onBack) onBack();
         }
@@ -2694,12 +2607,13 @@ void SpellingBeeScreen::event(const Event& e, RenderWindow& w) {
         
         if(submitBtn.click(p)) {
             submitBtn.press();
-            checkWord(inp.get());
+            processInput();
         }
         
         if(shuffleBtn.click(p)) {
             shuffleBtn.press();
-            shuffleOuter();
+            gameLogic.shuffle();
+            updateUI();
         }
     }
 }
@@ -2710,7 +2624,6 @@ void SpellingBeeScreen::update(Vector2f m, float dt) {
     submitBtn.update(m, dt);
     shuffleBtn.update(m, dt);
     st.update(dt);
-    scoreText.setString(toUTF8("Điểm: " + to_string(score)));
 }
 
 void SpellingBeeScreen::draw(RenderTarget& rt) {
@@ -2746,11 +2659,7 @@ void SpellingBeeScreen::draw(RenderTarget& rt) {
     foundTitle.setPosition(50, 195);
     rt.draw(foundTitle);
     
-    float y = 230;
-    for(auto& w : foundWords) {
-        if(y > 550) break;
-        w.setPosition(50, y);
-        rt.draw(w);
-        y += 25;
+    for(auto& t : foundWordsUI) {
+        rt.draw(t);
     }
 }
