@@ -1,7 +1,7 @@
 #ifndef Ungdung_h
 #define Ungdung_h
 
-#include "User.h"
+#include "../Model/User.h"
 #include "../Model/Word.h"
 #include "../Model/Dictionary.h"
 #include <SFML/Graphics.hpp>

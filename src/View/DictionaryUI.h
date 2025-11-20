@@ -1,7 +1,7 @@
 #ifndef DICTIONARYUI_H
 #define DICTIONARYUI_H
 
-#include "../Application/User.h"
+#include "../Model/User.h"
 #include "../Model/WordScrambleGame.h"
 #include "../Model/WordChainGame.h"
 #include "../Model/SpellingBeeGame.h"
