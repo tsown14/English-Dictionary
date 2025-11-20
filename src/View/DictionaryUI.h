@@ -263,6 +263,7 @@ class Dict {
     string lastShownWord;
     bool isChanged;
     User* currentUser;
+    Btn favoriteBtn;
     
     // Edit
     bool showEditPanel;
@@ -288,6 +289,7 @@ public:
     function<bool(const string&, const string&, const string&, const string&, const string&)> onEdit;
     function<bool(const string&)> onDelete;
     function<bool(const string&, const string&, const string&, const string&, const string&)> onAdd;
+    function<void(const string&)> onAddFavorite;
 
     Dict(const Font& font);
     void event(const Event& e, RenderWindow& w);
@@ -298,6 +300,7 @@ public:
     void clearResult();
     User* getCurrentUser();
     void setCurrentUser(User*);
+    void showSuccess(const string& msg);
 };
 
 class Fav {
@@ -385,6 +388,9 @@ public:
     void setAuthenticated(bool);
     bool isAuthenticated() const;
     void setDictCurrentUser(User*);
+    void setAddFavoriteCallback(function<void(const string&)> callback);
+    void showSuccessMessage(const string& msg);
+
     void runUser(RenderWindow&, class Dictionary&, class User*);
     void runAdmin(RenderWindow&, class Dictionary&, class User*);
 };

@@ -58,13 +58,22 @@ UngDung::~UngDung() {
             while(1) {
                 fo << *it;
                 if(++it == history.end()) {
-                    fo << "\n";
                     break;
                 }
                 fo << ",";
             }
         } 
-        else fo << "\n";
+        fo << "-";
+        const auto& favorites = user_ptr->getFavorites();
+        auto fit = favorites.begin();
+        if(!favorites.empty()) {
+            while(1){
+                fo << *fit;
+                if(++fit == favorites.end()) break;
+                fo << ",";
+            }
+        }
+        fo << "\n";
         delete user_ptr;
     }
     fo.close();
@@ -87,7 +96,7 @@ bool UngDung::loadUsers(const string& UsersFileName) {
         if(parts[0] == "Admin") u = new Admin(username, password, fullname, email);
         else if(parts[0] == "User") u = new RegularUser(username, password, fullname, email);
 
-        if(parts.size() == 6) {
+        if(parts.size() >= 6 && !parts[5].empty()) {
             vector<string> words;
             string tu;
             stringstream ss1(parts[5]);
@@ -95,6 +104,16 @@ bool UngDung::loadUsers(const string& UsersFileName) {
             for(int i = words.size() - 1; i >= 0; i--) {
                 u->themvaoLichSu(words[i]);
             }
+        }
+
+        if(parts.size() >= 7 && !parts[6].empty()){
+            list<string> favs;
+            string tu;
+            stringstream ss2(parts[6]);
+            while(getline(ss2, tu, ',')) {
+                if(!tu.empty()) favs.push_back(tu);
+            }
+            u->setFavorites(favs);
         }
 
         users[u->getUsername()] = u;
@@ -249,6 +268,25 @@ void UngDung::quanlyHanhDongUser() {
         currentUser->clearLichSu();
         ui.setHist(currentUser->getLichSuTimKiem());
     };
+
+    vector<string> favList;
+    for(const auto& w : currentUser->getFavorites()) favList.push_back(w);
+    ui.setFavs(favList);
+
+    // callback thêm từ yêu thích
+    ui.setAddFavoriteCallback([this](const string& word) {
+        if(currentUser->isFavorite(word)) {
+            ui.showSuccessMessage("Từ này đã có trong yêu thích!");
+        }
+        else {
+            currentUser->addFavorite(word);
+            ui.showSuccessMessage("Đã thêm vào yêu thích!");
+
+            vector<string> favList;
+            for(const auto& w : currentUser->getFavorites()) favList.push_back(w);
+            ui.setFavs(favList);
+        }
+    });
     
     setupGameCallbacks();
     
@@ -276,6 +314,25 @@ void UngDung::quanlyHanhDongAdmin() {
         currentUser->clearLichSu();
         ui.setHist(currentUser->getLichSuTimKiem());
     };
+
+    vector<string> favList;
+    for(const auto& w : currentUser->getFavorites()) favList.push_back(w);
+    ui.setFavs(favList);
+
+    // callback thêm từ yêu thích
+    ui.setAddFavoriteCallback([this](const string& word) {
+        if(currentUser->isFavorite(word)) {
+            ui.showSuccessMessage("Từ này đã có trong yêu thích!");
+        }
+        else {
+            currentUser->addFavorite(word);
+            ui.showSuccessMessage("Đã thêm vào yêu thích!");
+
+            vector<string> favList;
+            for(const auto& w : currentUser->getFavorites()) favList.push_back(w);
+            ui.setFavs(favList);
+        }
+    });
 
     setupGameCallbacks();
     

@@ -1021,7 +1021,8 @@ Dict::Dict(const Font& font)
 
       editBtn(f, "✎ Sửa", 880, 220, 140, 50, Color(34,197,94), Color(22,163,74)),
       delBtn(f, "✗ Xóa", 1040, 220, 140, 50, Color(239,68,68), Color(220,38,38)),
-      addBtn(f, "+ Thêm", 880, 280, 300, 50, Color(79,70,229), Color(99,102,241)),
+      addBtn(f, "+ Thêm", 880, 280, 140, 50, Color(79,70,229), Color(99,102,241)),
+      favoriteBtn(f, "♥ Yêu thích", 1040, 280, 140, 50, Color(236,72,153), Color(219,39,119)),
       
       res(f, 50, 207, 800, 373),
       st(f, 50, 590),
@@ -1322,6 +1323,13 @@ void Dict::event(const Event& e, RenderWindow& w) {
                 showAddPanel = true;
             }
         }
+
+        if(favoriteBtn.click(p) && !lastShownWord.empty()) {
+            favoriteBtn.press();
+            if(onAddFavorite) {
+                onAddFavorite(lastShownWord);
+            }
+        }
         
         inp.setFocus(inp.click(p));
     }
@@ -1357,6 +1365,7 @@ void Dict::update(Vector2f m, float dt) {
     editBtn.update(m, dt);
     delBtn.update(m, dt);
     addBtn.update(m, dt);
+    favoriteBtn.update(m, dt);
     res.update(dt);
     st.update(dt);
 
@@ -1434,6 +1443,7 @@ void Dict::draw(RenderTarget& rt) {
     editBtn.draw(rt);
     delBtn.draw(rt);
     addBtn.draw(rt);
+    favoriteBtn.draw(rt);
     st.draw(rt);
     res.draw(rt);
     
@@ -1538,6 +1548,10 @@ void Dict::resetAddPanel() {
     addMeaningInput.setFocus(false);
     addExampleInput.clear();
     addExampleInput.setFocus(false);
+}
+
+void Dict::showSuccess(const string& msg) {
+    st.success(msg);
 }
 
 // ============ FAV ============
@@ -1924,6 +1938,18 @@ bool DictionaryUI::isAuthenticated() const {
 
 void DictionaryUI::setDictCurrentUser(User* u) {
     dict->setCurrentUser(u);
+}
+
+void DictionaryUI::setAddFavoriteCallback(function<void(const string&)> callback){
+    if(dict){
+        dict->onAddFavorite = callback;
+    }
+}
+
+void DictionaryUI::showSuccessMessage(const string& msg) {
+    if(dict) {
+        dict->showSuccess(msg);
+    }
 }
 
 void DictionaryUI::runUser(RenderWindow& window, Dictionary& dict, User* currentUser) {

@@ -13,6 +13,7 @@ protected:
     string fullname;
     string email;
     list<string> lichsuTimKiem;
+    list<string> favoriteWords;
 public:
     User(const string&, const string&, const string&, const string&);
     User(const string&);
@@ -32,6 +33,11 @@ public:
     void themvaoLichSu(const string&);
     void hienthiLichSu();
     void clearLichSu();
+    void addFavorite(const string&);
+    void removeFavorite(const string&);
+    bool isFavorite(const string&) const;
+    const list<string>& getFavorites() const;
+    void setFavorites(const list<string>&);
 };
 
 class RegularUser : public User {

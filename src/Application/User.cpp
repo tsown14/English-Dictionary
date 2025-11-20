@@ -99,6 +99,32 @@ void User::clearLichSu() {
     lichsuTimKiem.clear();
 }
 
+void User::addFavorite(const string& word) {
+    for(const auto& w : favoriteWords){
+        if(w == word) return; 
+    }
+    favoriteWords.push_back(word);
+}
+
+void User::removeFavorite(const string& word){
+    favoriteWords.remove(word);
+}
+
+const list<string>& User::getFavorites() const{
+    return favoriteWords;
+}
+
+void User::setFavorites(const list<string>& favs){
+    favoriteWords = favs;
+}
+
+bool User::isFavorite(const string& word) const {
+    for(const auto& w : favoriteWords) {
+        if(w == word) return true;
+    }
+    return false;
+}
+
 RegularUser::RegularUser(const string& username, const string& password, const string& fullname, const string& email):User(username, password, fullname, email) {
 
 }
