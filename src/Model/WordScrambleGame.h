@@ -25,7 +25,6 @@ public:
     
     bool checkAnswer(string input);
     
-    // Chuyển sang từ tiếp theo (dùng khi đúng hoặc bỏ qua)
     void nextWord();
     
     string getScrambledWord() const;

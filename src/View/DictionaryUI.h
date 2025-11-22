@@ -85,12 +85,12 @@ public:
 
 class Result {
     RectangleShape box, sh;
-    Text w, p, d, e;
+    Text w, t, p, d, e;
     float anim;
     bool vis;
 public:
     Result(const Font& f, float x, float y, float w, float h);
-    void show(const string& word, const string& phonetic, const string& def, const string& ex);
+    void show(const string& word, const string& type, const string& phonetic, const string& def, const string& ex);
     void hide();
     void update(float dt);
     void draw(RenderTarget& rt);
@@ -185,7 +185,6 @@ private:
     Btn submitBtn, hintBtn, skipBtn, bb;
     Status st;
 
-    // Helper để cập nhật text trên màn hình từ dữ liệu Logic
     void updateUI(); 
 public:
     WordScrambleScreen(const Font& font);
@@ -295,7 +294,7 @@ public:
     void event(const Event& e, RenderWindow& w);
     void update(Vector2f m, float dt);
     void draw(RenderTarget& rt);
-    void showResult(const string& w, const string& p, const string& d, const string& e);
+    void showResult(const string& w, const string &t, const string& p, const string& d, const string& e);
     void showNotFound(const string& w, const string& s);
     void clearResult();
     User* getCurrentUser();
@@ -366,14 +365,13 @@ public:
     function<void()> onAdminAdd;
     function<void()> onAdminDelete;
     function<void()> onAdminEdit;
-    function<void()> onAdminChangePassword;
     
     DictionaryUI();
     bool loadFont(const vector<string>&);
     void event(const Event&, RenderWindow&);
     void update(Vector2f, float);
     void draw(RenderTarget&);
-    void showResult(const string&, const string&, const string&, const string&);
+    void showResult(const string&, const string&, const string&, const string&, const string&);
     void showNotFound(const string&, const string&);
     void setFavs(const vector<string>&);
     void setHist(const vector<string>&);

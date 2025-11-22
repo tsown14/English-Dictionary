@@ -23,13 +23,11 @@ private:
     vector<string> foundWords;
     function<bool(const string&)> dictionaryCheck;
 
-    // Dữ liệu cứng các bộ chữ (Model data)
     struct LetterSet {
         char center;
         string outer;
     };
     
-    // Hàm nội bộ để sinh bộ chữ
     void pickRandomSet();
 public:
     SpellingBeeGame();

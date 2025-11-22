@@ -21,11 +21,10 @@ private:
     string lastWord;
     vector<string> usedWords;
 
-    function<bool(const string&)> dictionaryCheck; // Hàm callback kiểm tra từ điển
+    function<bool(const string&)> dictionaryCheck;
 public:
     WordChainGame();
 
-    // Cài đặt hàm kiểm tra từ điển từ bên ngoài
     void setValidator(function<bool(const string&)> validator);
 
     void start(const string& startWord);

@@ -1,7 +1,7 @@
 // DictionaryUI.cpp
 #include "DictionaryUI.h"
 #include "../Model/Dictionary.h"
-#include "../Application/User.h"
+#include "../Model/User.h"
 #include <math.h>
 
 namespace Theme {
@@ -9,7 +9,7 @@ namespace Theme {
 }
 
 string toLower(string s) {
-    transform(s.begin(), s.end(), s.begin(), [](unsigned char c){ return std::tolower(c); });
+    transform(s.begin(), s.end(), s.begin(), [](auto c){ return tolower(c); });
     return s;
 }
 
@@ -52,31 +52,31 @@ bool Particle::isDead() {
 Card::Card(const Font& f, const string& title, const string& desc, Color c, float x, float y)
     : hov(0), targ(0), y0(y), c0(c) {
     sh.setPosition(x+4, y+4);
-    sh.setSize({340,200});
+    sh.setSize({380,220});  
     sh.setFillColor(Color(0,0,0,20));
     
     r.setPosition(x,y);
-    r.setSize({340,200});
+    r.setSize({380,220});
     r.setFillColor(Color::White);
     r.setOutlineThickness(2);
     r.setOutlineColor(Theme::BORDER);
     
-    ico.setRadius(28);
+    ico.setRadius(32); 
     ico.setFillColor(c);
-    ico.setPosition(x+26, y+26);
+    ico.setPosition(x+30, y+30);  
     
     t1.setFont(f);
     t1.setString(toUTF8(title));
-    t1.setCharacterSize(24);
+    t1.setCharacterSize(26);
     t1.setFillColor(Theme::TEXT);
     t1.setStyle(Text::Bold);
-    t1.setPosition(x+25, y+100);
+    t1.setPosition(x+30, y+110); 
     
     t2.setFont(f);
     t2.setString(toUTF8(desc));
-    t2.setCharacterSize(14);
+    t2.setCharacterSize(15); 
     t2.setFillColor(Theme::LIGHT);
-    t2.setPosition(x+25, y+138);
+    t2.setPosition(x+30, y+150);
     t2.setLineSpacing(1.4f);
 }
 
@@ -90,9 +90,9 @@ void Card::update(Vector2f m, float dt) {
     p.y = y0 + dy;
     r.setPosition(p);
     sh.setPosition(p.x+4, p.y+4+hov*2);
-    ico.setPosition(p.x+26, p.y+26);
-    t1.setPosition(p.x+25, p.y+100);
-    t2.setPosition(p.x+25, p.y+138);
+    ico.setPosition(p.x+30, p.y+30); 
+    t1.setPosition(p.x+30, p.y+110);  
+    t2.setPosition(p.x+30, p.y+150); 
     
     r.setFillColor(Color(255,255,255, 255-hov*10));
     r.setOutlineColor(h ? Theme::ACCENT : Theme::BORDER);
@@ -102,7 +102,7 @@ void Card::update(Vector2f m, float dt) {
 void Card::draw(RenderTarget& rt) {
     rt.draw(sh);
     rt.draw(r);
-    RectangleShape glow({340,200});
+    RectangleShape glow({380,220});  
     glow.setPosition(r.getPosition());
     auto gc = c0;
     gc.a = hov * 30;
@@ -269,22 +269,27 @@ void Input::setText(const string& s) {
 Result::Result(const Font& f, float x, float y, float ww, float h)
     : anim(0), vis(false) {
     sh.setPosition(x+4, y+4);
-    sh.setSize({ww,h});
+    sh.setSize({ww, h});
     sh.setFillColor(Color(0,0,0,25));
     
-    box.setPosition(x,y);
-    box.setSize({ww,h});
+    box.setPosition(x, y);
+    box.setSize({ww, h});
     box.setFillColor(Color::White);
+    box.setOutlineThickness(1);
+    box.setOutlineColor(Color(226,232,240));
     
     w.setFont(f);
-    w.setCharacterSize(36);
+    w.setCharacterSize(40);
     w.setFillColor(Theme::ACCENT);
     w.setStyle(Text::Bold);
     
+    t.setFont(f);
+    t.setCharacterSize(15);
+    t.setFillColor(Color(99,102,241));
+    
     p.setFont(f);
-    p.setCharacterSize(16);
+    p.setCharacterSize(20);
     p.setFillColor(Color(147,51,234));
-    p.setStyle(Text::Bold);
     
     d.setFont(f);
     d.setCharacterSize(20);
@@ -292,14 +297,14 @@ Result::Result(const Font& f, float x, float y, float ww, float h)
     d.setLineSpacing(1.6f);
     
     e.setFont(f);
-    e.setCharacterSize(18);
+    e.setCharacterSize(20);
     e.setFillColor(Theme::LIGHT);
     e.setStyle(Text::Italic);
-    e.setLineSpacing(1.5f);
 }
 
-void Result::show(const string& word, const string& phonetic, const string& def, const string& ex) {
+void Result::show(const string& word,const string& type, const string& phonetic, const string& def, const string& ex) {
     w.setString(toUTF8(word));
+    t.setString(toUTF8(type));
     p.setString(toUTF8(phonetic));
     d.setString(toUTF8(def));
     e.setString(toUTF8(ex));
@@ -324,32 +329,69 @@ void Result::draw(RenderTarget& rt) {
     rt.draw(box);
     
     auto bp = box.getPosition();
+    float offsetY = 50 * (1 - ea);
     
-    w.setPosition(bp.x+40, bp.y+40+50*(1-ea));
-    auto c1 = w.getFillColor(); 
-    c1.a = ea*255; 
-    w.setFillColor(c1);
+    w.setPosition(bp.x + 40, bp.y + 25 + offsetY);
+    auto c1 = w.getFillColor(); c1.a = ea * 255; w.setFillColor(c1);
     rt.draw(w);
     
-    if(!p.getString().isEmpty()) {
-        p.setPosition(bp.x+40, bp.y+90+50*(1-ea));
-        auto c2 = p.getFillColor(); 
-        c2.a = ea*255; 
-        p.setFillColor(c2);
+    if(!t.getString().isEmpty()) {
+        float badgeX = w.getPosition().x + w.getGlobalBounds().width + 20;
+        float badgeY = bp.y + 38 + offsetY;
+        
+        RectangleShape badge({t.getGlobalBounds().width + 20, 28});
+        badge.setPosition(badgeX, badgeY);
+        badge.setFillColor(Color(238, 242, 255, ea * 255)); 
+        rt.draw(badge);
+        
+        t.setPosition(badgeX + 10, badgeY + 5);
+        auto cT = t.getFillColor(); cT.a = ea * 255; t.setFillColor(cT);
+        rt.draw(t);
+    }
+
+    if (!p.getString().isEmpty()) {
+        p.setPosition(bp.x + 40, bp.y + 75 + offsetY);
+        auto c2 = p.getFillColor(); c2.a = ea * 255; p.setFillColor(c2);
         rt.draw(p);
     }
     
-    d.setPosition(bp.x+40, bp.y+130+50*(1-ea));
-    auto c3 = d.getFillColor(); 
-    c3.a = ea*255; 
-    d.setFillColor(c3);
+    RectangleShape divider({720, 1});
+    divider.setPosition(bp.x + 40, bp.y + 110 + offsetY);
+    divider.setFillColor(Color(226, 232, 240, ea * 255));
+    rt.draw(divider);
+
+    Text defLabel;
+    defLabel.setFont(*d.getFont());
+    defLabel.setString(toUTF8("NGHĨA"));
+    defLabel.setCharacterSize(13);
+    defLabel.setFillColor(Color(100, 116, 139, ea * 255));
+    defLabel.setStyle(Text::Bold);
+    defLabel.setPosition(bp.x + 40, bp.y + 125 + offsetY);
+    rt.draw(defLabel);
+
+    d.setPosition(bp.x + 40, bp.y + 150 + offsetY);
+    auto c3 = d.getFillColor(); c3.a = ea * 255; d.setFillColor(c3);
     rt.draw(d);
     
-    e.setPosition(bp.x+40, bp.y+250+50*(1-ea));
-    auto c4 = e.getFillColor(); 
-    c4.a = ea*255; 
-    e.setFillColor(c4);
-    rt.draw(e);
+    if(!e.getString().isEmpty()) {
+        Text exLabel;
+        exLabel.setFont(*e.getFont());
+        exLabel.setString(toUTF8("VÍ DỤ"));
+        exLabel.setCharacterSize(13);
+        exLabel.setFillColor(Color(100, 116, 139, ea * 255));
+        exLabel.setStyle(Text::Bold);
+        exLabel.setPosition(bp.x + 40, bp.y + 210 + offsetY);
+        rt.draw(exLabel);
+
+        RectangleShape exBg({720, 50});
+        exBg.setPosition(bp.x + 40, bp.y + 235 + offsetY);
+        exBg.setFillColor(Color(248, 250, 252, ea * 255));
+        rt.draw(exBg);
+
+        e.setPosition(bp.x + 52, bp.y + 250 + offsetY);
+        auto c4 = e.getFillColor(); c4.a = ea * 255; e.setFillColor(c4);
+        rt.draw(e);
+    }
 }
 
 // ============ STATUS ============
@@ -411,7 +453,7 @@ LoginScreen::LoginScreen(const Font& font) : f(font), status(f, 450, 685) {
     userBox.setOutlineColor(Color(51, 65, 85));
     
     passBox.setSize({400, 50});
-    passBox.setPosition(440, 440);
+    passBox.setPosition(440, 435);
     passBox.setFillColor(Color(30, 41, 59));
     passBox.setOutlineThickness(2);
     passBox.setOutlineColor(Color(51, 65, 85));
@@ -422,11 +464,11 @@ LoginScreen::LoginScreen(const Font& font) : f(font), status(f, 450, 685) {
     loginBtn.setFillColor(Color(99, 102, 241));
 
     loginText.setFont(f);
-    loginText.setString("Sign In");
+    loginText.setString(toUTF8("Đăng nhập"));
     loginText.setCharacterSize(20);
     loginText.setFillColor(Color::White);
     loginText.setStyle(Text::Bold);
-    loginText.setPosition(610, 546);
+    loginText.setPosition(585, 546);
     
     // OR text - THÊM MỚI
     orText.setFont(f);
@@ -822,7 +864,7 @@ void RegisterScreen::draw(RenderTarget& rt) {
 
     Text userTxt(username, f, 18);
     userTxt.setFillColor(Color::White);
-    userTxt.setPosition(460, 205);
+    userTxt.setPosition(460, 200);
     rt.draw(userTxt);
     
     string maskedPass(password.size(), '*');
@@ -833,12 +875,12 @@ void RegisterScreen::draw(RenderTarget& rt) {
     
     Text fullnameTxt(toUTF8(fullname), f, 18);
     fullnameTxt.setFillColor(Color::White);
-    fullnameTxt.setPosition(460, 385);
+    fullnameTxt.setPosition(460, 380);
     rt.draw(fullnameTxt);
     
     Text emailTxt(email, f, 18);
     emailTxt.setFillColor(Color::White);
-    emailTxt.setPosition(460, 475);
+    emailTxt.setPosition(460, 470);
     rt.draw(emailTxt);
     
     string maskedConfirm(confirmPass.size(), '*');
@@ -883,13 +925,13 @@ Menu::Menu(const Font& font): f(font), fade(0), bb(f, "Đăng xuất", 50, 700, 
     struct D { string t,d; Color c; float x,y; };
     vector<D> data = {
     {"Tra Từ", "Tìm kiếm và tra cứu từ vựng\ntiếng Anh nhanh chóng", 
-     Color(79,70,229), 140,220},
+     Color(79,70,229), 240,180},
     {"Trò Chơi", "Luyện tập từ vựng qua\ncác trò chơi thú vị", 
-     Color(34,197,94), 520,220},
+     Color(34,197,94), 660,180},
     {"Yêu Thích", "Quản lý các từ đã lưu\nvào danh sách yêu thích", 
-     Color(251,146,60), 140,460},
+     Color(251,146,60), 240,430},
     {"Lịch Sử", "Xem lại các từ đã\ntìm kiếm gần đây", 
-     Color(168,85,247), 520,460}
+     Color(168,85,247), 660,430}
     };
     
     for(auto& d : data) cards.emplace_back(f, d.t, d.d, d.c, d.x, d.y);
@@ -959,11 +1001,11 @@ GameScreen::GameScreen(const Font& font): f(font), bb(f, "← Quay Lại", 50,50
     struct D { string t,d; Color c; float x,y; };
     vector<D> data = {
         {"Sắp Xếp Chữ", "Sắp xếp các chữ cái\nđể tạo thành từ đúng", 
-        Color(236,72,153), 140,220},
+        Color(236,72,153), 240,220},
         {"Nối Từ", "Nối từ bắt đầu bằng\nchữ cái cuối của từ trước", 
-        Color(34,197,94), 520,220},
+        Color(34,197,94), 650,220},
         {"Spelling Bee", "Tạo từ từ 7 chữ cái\nchứa chữ cái trung tâm", 
-        Color(251,146,60), 330,460}
+        Color(251,146,60), 430,460}
     };
     
     for(auto& d : data) gameCards.emplace_back(f, d.t, d.d, d.c, d.x, d.y);
@@ -1494,21 +1536,19 @@ void Dict::search() {
     if(onSearch) onSearch(txt);
 }
 
-void Dict::showResult(const string& ww, const string& pp, const string& dd, const string& ee) {
-    res.show(ww, pp, dd, ee);
+void Dict::showResult(const string& ww, const string& tt, const string& pp, const string& dd, const string& ee) {
+    res.show(ww, tt, pp, dd, ee);
     st.success("Tìm thấy kết quả");
     lastShownWord = ww;
     
     editPhoneticInput.setText(pp);
-    editTypeInput.setText("");
+    editTypeInput.setText(tt);
     editMeaningInput.setText(dd);
     editExampleInput.setText(ee);
 }
 
 void Dict::showNotFound(const string& ww, const string& ss) {
-    res.show("Không Tìm Thấy", "", 
-        "Từ '" + ww + "' không có trong từ điển.\nVui lòng kiểm tra chính tả hoặc thử từ khác.",
-        ss);
+    res.show("Không Tìm Thấy", "", "", "Từ '" + ww + "' không có trong từ điển.\nVui lòng kiểm tra chính tả hoặc thử từ khác.", ss);
     st.error("Không tìm thấy");
     lastShownWord.clear();
 }
@@ -1878,9 +1918,9 @@ void DictionaryUI::setRegisterMessage(const string& msg, bool error) {
     if (registerScreen) registerScreen->setMessage(msg, error);
 }
 
-void DictionaryUI::showResult(const string& w, const string& p, const string& d, const string& e) {
+void DictionaryUI::showResult(const string& w, const string& t, const string& p, const string& d, const string& e) {
     scr = DICT;
-    dict->showResult(w, p, d, e);
+    dict->showResult(w, t, p, d, e);
     cout << "Found word: " << w << " phienam=" << p << "\n";
 }
 
@@ -2010,7 +2050,7 @@ void DictionaryUI::runUser(RenderWindow& window, Dictionary& dict, User* current
     onSearch = [this, &dict, currentUser, prevOnSearch](const string& q) {
         Word* p = dict.TimKiem(q);
         if(p) {
-            showResult(p->getTu(), p->getPhienam(), p->getNghia(), p->getVidu());
+            showResult(p->getTu(), p->getLoai(), p->getPhienam(), p->getNghia(), p->getVidu());
             currentUser->themvaoLichSu(q);
             setHist(currentUser->getLichSuTimKiem());
         } 
@@ -2103,7 +2143,7 @@ void DictionaryUI::runAdmin(RenderWindow& window, Dictionary& dict, User* curren
     onSearch = [this, &dict, currentUser, prevOnSearch](const string& q) {
         Word* p = dict.TimKiem(q);
         if(p) {
-            showResult(p->getTu(), p->getPhienam(), p->getNghia(), p->getVidu());
+            showResult(p->getTu(), p->getLoai(), p->getPhienam(), p->getNghia(), p->getVidu());
             if(currentUser) {
                 currentUser->themvaoLichSu(q);
                 setHist(currentUser->getLichSuTimKiem());

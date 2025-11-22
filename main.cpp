@@ -1,6 +1,6 @@
 #include <iostream>
 #include "src/Application/Ungdung.h"
-#include "src/Application/User.h"
+#include "src/Model/User.h"
 #include "src/Model/Dictionary.h"
 #include "src/Model/Word.h"
 #include <SFML/Graphics.hpp> 

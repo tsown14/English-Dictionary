@@ -55,11 +55,15 @@ void SpellingBeeGame::start() {
 }
 
 void SpellingBeeGame::shuffle() {
-    // Xáo trộn các chữ cái bên ngoài
+    pickRandomSet();
     for(int i = 0; i < 10; i++) {
-        int a = rand() % outerLetters.size();
-        int b = rand() % outerLetters.size();
+        int a = rand() % 6;
+        int b = rand() % 6;
         swap(outerLetters[a], outerLetters[b]);
+    }
+    
+    for(int i = 0; i < 6; i++) {
+        outerLetters[i] = toupper(outerLetters[i]);
     }
 }
 
