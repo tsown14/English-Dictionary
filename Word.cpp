@@ -1,6 +1,4 @@
 #include "Word.h"
-#include <vector>
-#include <sstream>
 
 Word::Word():tu("Unknown"), loai("Unknown"), phienam("Unknown"), nghia("Unknown"), vidu("Unknown") {
     left = nullptr;

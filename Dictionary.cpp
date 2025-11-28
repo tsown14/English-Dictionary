@@ -1,8 +1,4 @@
 #include "Dictionary.h"
-#include <fstream>
-#include <conio.h>
-#include <algorithm>
-#include <random>
 
 int Dictionary::GetHeight(Word* node) {
     if(node == nullptr) return 0;
@@ -152,21 +148,17 @@ Word* Dictionary::XoaTuAVL(Word* root, const string& input) {
     return BalanceNode(root);
 }
 
-void Dictionary::CapNhatDanhSachTuAVL(Word* root, const string& input, int& pos, int& count, Word*& currentWord, vector<string>& listWords) {
+void Dictionary::CapNhatDanhSachTuAVL(Word* root, const string& input, int& count, vector<string>& listWords) {
     if(root == nullptr || count >= 10) return;
-    CapNhatDanhSachTuAVL(root->getLeft(), input, pos, count, currentWord, listWords);
+    CapNhatDanhSachTuAVL(root->getLeft(), input, count, listWords);
     if(count >= 10) return;
 
     int k = input.size();
     if(input == "" || (root->getTu()).substr(0, k) == input) {
-        if(pos <= 0) {
-            if(count == 0) currentWord = root;
-            listWords.push_back(root->getTu());
-            count++;
-        }
-        pos--;
+        listWords.push_back(root->getTu());
+        count++;
     }
-    CapNhatDanhSachTuAVL(root->getRight(), input, pos, count, currentWord, listWords);
+    CapNhatDanhSachTuAVL(root->getRight(), input, count, listWords);
 }
 
 void Dictionary::GiaiPhongAVL(Word* root) {
@@ -184,13 +176,21 @@ void Dictionary::cleanUp() {
 }
 
 bool Dictionary::docFile(const string& filename) {
-    ifstream fi(filename);
+    ifstream fi(filename, ios::binary);
     if(!fi) return false;
+    
+    char bom[3];
+    fi.read(bom, 3);
+    if(bom[0] != (char)0xEF || bom[1] != (char)0xBB || bom[2] != (char)0xBF)
+        fi.seekg(0);
+    
     string line;
     while(getline(fi, line)) {
-        Word* p = new Word(line);
-        int index = TapTuDien(p->getTu());
-        hashtable[index] = ThemVaoAVL(hashtable[index], p);
+        if(!line.empty()) {
+            Word* p = new Word(line);
+            int index = TapTuDien(p->getTu());
+            hashtable[index] = ThemVaoAVL(hashtable[index], p);
+        }
     }
     fi.close();
     return true;
@@ -204,10 +204,10 @@ void Dictionary::GhiAVLVaoFile(ofstream& fo, Word* root) {
 }
 
 void Dictionary::ghiFile(const string& filename) {
-    ofstream fo(filename);
-    for(int i = 0; i < 26; i++) {
+    ofstream fo(filename, ios::binary);
+    fo.put(0xEF).put(0xBB).put(0xBF); 
+    for(int i = 0; i < 26; i++) 
         GhiAVLVaoFile(fo, hashtable[i]);
-    }
     fo.close();
 }
 
@@ -220,7 +220,7 @@ Dictionary::Dictionary(const string& filename): soluongTu(0) {
 }
 
 Dictionary::~Dictionary() {
-    ghiFile("C:/Users/sonph/OneDrive/Desktop/PBL2/data/test_vocabulary.txt");
+    ghiFile("Final_Vocabulary.txt");
     cleanUp();
     cout << "Da don dep tu dien!\n";
 }
@@ -232,14 +232,6 @@ Word* Dictionary::TimKiem(const string& input) {
     transform(key.begin(), key.end(), key.begin(), ::tolower);
     int index = TapTuDien(key);
     return TimKiemAVL(hashtable[index], key);
-}
-
-int Dictionary::DemSoTu() {
-    int count = 0;
-    for(int i = 0; i < 26; i++) {
-        DemSoTuAVL(hashtable[i], count);
-    }
-    return count;
 }
 
 bool Dictionary::XoaTu(const string& tu) {
@@ -277,33 +269,19 @@ bool Dictionary::ThemTuMoi(string& tu, const string& loai, const string& phienam
     return true;
 }
 
-vector<string> Dictionary::CapNhatDanhSachTu(const string& input, int pos, Word*& currentWord) {
+vector<string> Dictionary::CapNhatDanhSachTu(const string& input) {
     int count = 0;
-    int tempPos = pos;
     vector<string> listWords;
     if(input == "") {
     	for(int i = 0; i < 26 && count < 10; i++) {
-        	CapNhatDanhSachTuAVL(hashtable[i], input, tempPos, count, currentWord, listWords);
+        	CapNhatDanhSachTuAVL(hashtable[i], input, count, listWords);
     	}
 	}
 	else {
 		int index = TapTuDien(input);
-		CapNhatDanhSachTuAVL(hashtable[index], input, tempPos, count, currentWord, listWords);
+		CapNhatDanhSachTuAVL(hashtable[index], input, count, listWords);
 	}
     return listWords;
-}
-
-void Dictionary::HienThiTu(Word* p) {
-    if(p == nullptr) return;
-
-    cout << " Chi Tiết Từ\n";
-
-    cout << p->getTu() << "\n";
-    cout << p->getPhienam() << "\n";
-    cout << "------------------------------------------------------------------\n";
-    cout << p->getLoai() << endl;
-    cout << p->getNghia() << endl;
-    cout << p->getVidu() << endl;
 }
 
 int Dictionary::getSoLuongTu() const {

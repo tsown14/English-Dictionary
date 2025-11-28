@@ -1,12 +1,14 @@
 #ifndef Ungdung_h
 #define Ungdung_h
 
-#include "../Model/User.h"
-#include "../Model/Word.h"
-#include "../Model/Dictionary.h"
+#include "User.h"
+#include "Dictionary.h"
 #include <SFML/Graphics.hpp>
-#include "../View/DictionaryUI.h"
+#include "DictionaryUI.h"
 #include <map>
+#include <fstream>
+#include <vector>
+#include <sstream>
 using namespace sf;
 
 class UngDung {
@@ -24,7 +26,7 @@ private:
 
     void quanlyHanhDongUser();
     void quanlyHanhDongAdmin();
-    vector<string> quanlyTraTu(int pos, const string& input);
+    vector<string> quanlyTraTu(const string& input);
     void handleRegister(const string& u, const string& p,const string&, const string&);
     bool handleLogin(const string&, const string&);
 

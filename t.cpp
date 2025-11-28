@@ -1,8 +1,5 @@
 // DictionaryUI.cpp
 #include "DictionaryUI.h"
-#include "Dictionary.h"
-#include "User.h"
-#include <math.h>
 
 namespace Theme {
     Color BG{245,247,250}, ACCENT{79,70,229}, HOVER{99,102,241}, TEXT{30,41,59}, LIGHT{100,116,139}, BORDER{226,232,240}, SUCCESS{34,197,94}, ERROR{239,68,68};
@@ -231,16 +228,17 @@ void Input::draw(RenderTarget& rt) {
 
 void Input::add(char ch) {
     if(!focus) return;  
-    txt.push_back(ch);
-    t.setString(txt);
+    txt.push_back(static_cast<wchar_t>(ch));  
+    t.setString(sf::String(txt));  
 }
 
 void Input::del() {
-    if(!focus) return; 
-    if(!txt.empty()) {
+    if(!focus || txt.empty()) return;
+    if(txt.size() >= 2 && txt[txt.size()-2] >= 0xD800 && txt[txt.size()-2] <= 0xDBFF) {
         txt.pop_back();
-        t.setString(txt);
     }
+    txt.pop_back();
+    t.setString(sf::String(txt));
 }
 
 void Input::setFocus(bool f) { 
@@ -251,18 +249,33 @@ bool Input::click(Vector2f p) {
     return box.getGlobalBounds().contains(p); 
 }
 
-string Input::get() { 
-    return txt; 
+string Input::get() const {
+    auto u = sf::String(txt).toUtf8();
+    return string(u.begin(), u.end());
 }
 
 void Input::clear() { 
     txt.clear(); 
-    t.setString(""); 
+        t.setString(sf::String(txt));
 }
 
-void Input::setText(const string& s) {
-    txt = s;
-    t.setString(toUTF8(txt));
+void Input::setText(const string& str) {
+    sf::String temp = sf::String::fromUtf8(str.begin(), str.end());
+    txt = temp.toWideString();
+    t.setString(sf::String(txt));
+}
+
+void Input::addWide(sf::Uint32 u) {
+    if(!focus) return;
+    if(u <= 0xFFFF) {
+        txt.push_back((wchar_t)u);
+    }
+    else {
+        u -= 0x10000;
+        txt.push_back((wchar_t)((u >> 10) + 0xD800));
+        txt.push_back((wchar_t)((u & 0x3FF) + 0xDC00));
+    }
+    t.setString(sf::String(txt));
 }
 
 // ============ RESULT ============
@@ -302,10 +315,10 @@ Result::Result(const Font& f, float x, float y, float ww, float h)
     e.setStyle(Text::Italic);
 }
 
-void Result::show(const string& word,const string& type, const string& phonetic, const string& def, const string& ex) {
+void Result::show(const string& word, const string& type, const string& phonetic, const string& def, const string& ex) {
     w.setString(toUTF8(word));
     t.setString(toUTF8(type));
-    p.setString(toUTF8(phonetic));
+    p.setString(sf::String::fromUtf8(phonetic.begin(), phonetic.end()));
     d.setString(toUTF8(def));
     e.setString(toUTF8(ex));
     vis = true;
@@ -323,18 +336,18 @@ void Result::update(float dt) {
 
 void Result::draw(RenderTarget& rt) {
     if(!vis || anim <= 0) return;
-
+    
     float ea = easeOut(anim);
     rt.draw(sh);
     rt.draw(box);
-
+    
     auto bp = box.getPosition();
     float offsetY = 50 * (1 - ea);
-
+    
     w.setPosition(bp.x + 40, bp.y + 25 + offsetY);
     auto c1 = w.getFillColor(); c1.a = ea * 255; w.setFillColor(c1);
     rt.draw(w);
-
+    
     if(!t.getString().isEmpty()) {
         float badgeX = w.getPosition().x + w.getGlobalBounds().width + 20;
         float badgeY = bp.y + 38 + offsetY;
@@ -354,7 +367,7 @@ void Result::draw(RenderTarget& rt) {
         auto c2 = p.getFillColor(); c2.a = ea * 255; p.setFillColor(c2);
         rt.draw(p);
     }
-
+    
     RectangleShape divider({720, 1});
     divider.setPosition(bp.x + 40, bp.y + 110 + offsetY);
     divider.setFillColor(Color(226, 232, 240, ea * 255));
@@ -372,7 +385,7 @@ void Result::draw(RenderTarget& rt) {
     d.setPosition(bp.x + 40, bp.y + 150 + offsetY);
     auto c3 = d.getFillColor(); c3.a = ea * 255; d.setFillColor(c3);
     rt.draw(d);
-
+    
     if(!e.getString().isEmpty()) {
         Text exLabel;
         exLabel.setFont(*e.getFont());
@@ -464,18 +477,20 @@ LoginScreen::LoginScreen(const Font& font) : f(font), status(f, 450, 685) {
     loginBtn.setFillColor(Color(99, 102, 241));
 
     loginText.setFont(f);
-    loginText.setString("Sign In");
+    loginText.setString(toUTF8("Đăng nhập"));
     loginText.setCharacterSize(20);
     loginText.setFillColor(Color::White);
     loginText.setStyle(Text::Bold);
-    loginText.setPosition(610, 546);
+    loginText.setPosition(585, 546);
     
+    // OR text - THÊM MỚI
     orText.setFont(f);
     orText.setString("or");
     orText.setCharacterSize(14);
     orText.setFillColor(Color(148, 163, 184));
     orText.setPosition(630, 600);
     
+    // Register button - THÊM MỚI
     registerBtn.setSize({400, 50});
     registerBtn.setPosition(440, 625);
     registerBtn.setFillColor(Color(30, 41, 59));
@@ -624,6 +639,7 @@ void LoginScreen::clearInfo() {
 }
 
 RegisterScreen::RegisterScreen(const Font& font) : f(font), status(f, 450, 673) {
+    // Username
     userLabel.setFont(f);
     userLabel.setString("Username");
     userLabel.setCharacterSize(16);
@@ -636,6 +652,7 @@ RegisterScreen::RegisterScreen(const Font& font) : f(font), status(f, 450, 673) 
     userBox.setOutlineThickness(2);
     userBox.setOutlineColor(Color(51, 65, 85));
     
+    // Password
     passLabel.setFont(f);
     passLabel.setString("Password");
     passLabel.setCharacterSize(16);
@@ -775,11 +792,36 @@ void RegisterScreen::event(const Event& e, RenderWindow& w) {
                 password += static_cast<char>(e.text.unicode);
         }
         else if(typingFullname) {
-            if(e.text.unicode == '\b' && !fullname.empty()) {
-                fullname.pop_back();
+        if(e.text.unicode == '\b' && !fullname.empty()){
+            size_t len = fullname.length();
+                if(len > 0) {
+                    size_t pos = len - 1;
+                    while(pos > 0 && (fullname[pos] & 0xC0) == 0x80) {
+                    pos--;
+                }
+                fullname.erase(pos);
+        }
             }
-            else if(e.text.unicode >= 32 && e.text.unicode <= 126) {
-                fullname += static_cast<char>(e.text.unicode);
+    else if(e.text.unicode >= 32) {
+        sf::Uint32 unicode = e.text.unicode;
+        if (unicode < 0x80) {
+            fullname += static_cast<char>(unicode);
+        }
+        else if (unicode < 0x800) {
+            fullname += static_cast<char>((unicode >> 6) | 0xC0);
+            fullname += static_cast<char>((unicode & 0x3F) | 0x80);
+        }
+        else if (unicode < 0x10000) {
+            fullname += static_cast<char>((unicode >> 12) | 0xE0);
+            fullname += static_cast<char>(((unicode >> 6) & 0x3F) | 0x80);
+            fullname += static_cast<char>((unicode & 0x3F) | 0x80);
+        }
+        else {
+            fullname += static_cast<char>((unicode >> 18) | 0xF0);
+            fullname += static_cast<char>(((unicode >> 12) & 0x3F) | 0x80);
+            fullname += static_cast<char>(((unicode >> 6) & 0x3F) | 0x80);
+            fullname += static_cast<char>((unicode & 0x3F) | 0x80);
+        }
             }
         }
         else if(typingEmail) {
@@ -860,7 +902,7 @@ void RegisterScreen::draw(RenderTarget& rt) {
 
     Text userTxt(username, f, 18);
     userTxt.setFillColor(Color::White);
-    userTxt.setPosition(460, 205);
+    userTxt.setPosition(460, 200);
     rt.draw(userTxt);
     
     string maskedPass(password.size(), '*');
@@ -871,12 +913,12 @@ void RegisterScreen::draw(RenderTarget& rt) {
     
     Text fullnameTxt(toUTF8(fullname), f, 18);
     fullnameTxt.setFillColor(Color::White);
-    fullnameTxt.setPosition(460, 385);
+    fullnameTxt.setPosition(460, 380);
     rt.draw(fullnameTxt);
     
     Text emailTxt(email, f, 18);
     emailTxt.setFillColor(Color::White);
-    emailTxt.setPosition(460, 475);
+    emailTxt.setPosition(460, 470);
     rt.draw(emailTxt);
     
     string maskedConfirm(confirmPass.size(), '*');
@@ -900,6 +942,7 @@ void RegisterScreen::clearRegisterInfo() {
     email.clear();
     confirmPass.clear();
 }
+
 
 // ============ MENU (4 CARDS) ============
 Menu::Menu(const Font& font): f(font), fade(0), bb(f, "Đăng xuất", 50, 700, 160, 50, Theme::LIGHT, Color(148,163,184)) {
@@ -927,7 +970,7 @@ Menu::Menu(const Font& font): f(font), fade(0), bb(f, "Đăng xuất", 50, 700, 
      Color(251,146,60), 240,430},
     {"Lịch Sử", "Xem lại các từ đã\ntìm kiếm gần đây", 
      Color(168,85,247), 660,430}
-};
+    };
     
     for(auto& d : data) cards.emplace_back(f, d.t, d.d, d.c, d.x, d.y);
 }
@@ -1129,29 +1172,33 @@ Dict::Dict(const Font& font)
     addPanelTitle.setPosition(560, 160);  
 }
 
-
-
 void Dict::event(const Event& e, RenderWindow& w) {
     // Edit Events
     if(showEditPanel) {
         if(e.type == Event::TextEntered) {
-            uint32_t u = e.text.unicode;
-            if(u >= 32 && u < 127) {
-                if(editPhoneticInput.click(w.mapPixelToCoords(Mouse::getPosition(w)))) editPhoneticInput.add((char)u);
-                else if(editTypeInput.click(w.mapPixelToCoords(Mouse::getPosition(w)))) editTypeInput.add((char)u);
-                else if(editMeaningInput.click(w.mapPixelToCoords(Mouse::getPosition(w)))) editMeaningInput.add((char)u);
-                else if(editExampleInput.click(w.mapPixelToCoords(Mouse::getPosition(w)))) editExampleInput.add((char)u);
+            sf::Uint32 u = e.text.unicode;
+            if(u >= 32 && u != 127) {
+                Vector2f m = w.mapPixelToCoords(Mouse::getPosition(w));
+                if(editPhoneticInput.click(m)) 
+                    editPhoneticInput.addWide(u);
+                else if(editTypeInput.click(m)) 
+                    editTypeInput.addWide(u);
+                else if(editMeaningInput.click(m)) 
+                    editMeaningInput.addWide(u);
+                else if(editExampleInput.click(m)) 
+                    editExampleInput.addWide(u);
             }
         }
         
         if(e.type == Event::KeyPressed && e.key.code == Keyboard::BackSpace) {
-            if(editPhoneticInput.click(w.mapPixelToCoords(Mouse::getPosition(w))))
+            Vector2f m = w.mapPixelToCoords(Mouse::getPosition(w));
+            if(editPhoneticInput.click(m))
                 editPhoneticInput.del();
-            else if(editTypeInput.click(w.mapPixelToCoords(Mouse::getPosition(w))))
+            else if(editTypeInput.click(m))
                 editTypeInput.del();
-            else if(editMeaningInput.click(w.mapPixelToCoords(Mouse::getPosition(w))))
+            else if(editMeaningInput.click(m))
                 editMeaningInput.del();
-            else if(editExampleInput.click(w.mapPixelToCoords(Mouse::getPosition(w))))
+            else if(editExampleInput.click(m))
                 editExampleInput.del();
         }
         
@@ -1182,6 +1229,7 @@ void Dict::event(const Event& e, RenderWindow& w) {
             if(cancelEditBtn.click(p)) {
                 cancelEditBtn.press();
                 showEditPanel = false;
+                resetEditPanel();
             }
 
             if(e.type == Event::KeyPressed && e.key.code == Keyboard::Escape) {
@@ -1195,27 +1243,33 @@ void Dict::event(const Event& e, RenderWindow& w) {
     // Add Events
     if(showAddPanel) {
         if(e.type == Event::TextEntered) {
-            uint32_t u = e.text.unicode;
-            if(u >= 32 && u < 127) {
-                if(addWordInput.click(w.mapPixelToCoords(Mouse::getPosition(w))))
-                addWordInput.add((char)u);
-                else if(addPhoneticInput.click(w.mapPixelToCoords(Mouse::getPosition(w)))) addPhoneticInput.add((char)u);
-                else if(addTypeInput.click(w.mapPixelToCoords(Mouse::getPosition(w)))) addTypeInput.add((char)u);
-                else if(addMeaningInput.click(w.mapPixelToCoords(Mouse::getPosition(w)))) addMeaningInput.add((char)u);
-                else if(addExampleInput.click(w.mapPixelToCoords(Mouse::getPosition(w)))) addExampleInput.add((char)u);
+            sf::Uint32 u = e.text.unicode;
+            if(u >= 32 && u != 127) {
+                Vector2f m = w.mapPixelToCoords(Mouse::getPosition(w));
+                if(addWordInput.click(m)) 
+                    addWordInput.addWide(u);
+                else if(addPhoneticInput.click(m)) 
+                    addPhoneticInput.addWide(u);
+                else if(addTypeInput.click(m)) 
+                    addTypeInput.addWide(u);
+                else if(addMeaningInput.click(m)) 
+                    addMeaningInput.addWide(u);
+                else if(addExampleInput.click(m)) 
+                    addExampleInput.addWide(u);
             }
         }
         
         if(e.type == Event::KeyPressed && e.key.code == Keyboard::BackSpace) {
-            if(addWordInput.click(w.mapPixelToCoords(Mouse::getPosition(w))))
+            Vector2f m = w.mapPixelToCoords(Mouse::getPosition(w));
+            if(addWordInput.click(m))
                 addWordInput.del();
-            else if(addPhoneticInput.click(w.mapPixelToCoords(Mouse::getPosition(w))))
+            else if(addPhoneticInput.click(m))
                 addPhoneticInput.del();
-            else if(addTypeInput.click(w.mapPixelToCoords(Mouse::getPosition(w))))
+            else if(addTypeInput.click(m))
                 addTypeInput.del();
-            else if(addMeaningInput.click(w.mapPixelToCoords(Mouse::getPosition(w))))
+            else if(addMeaningInput.click(m))
                 addMeaningInput.del();
-            else if(addExampleInput.click(w.mapPixelToCoords(Mouse::getPosition(w))))
+            else if(addExampleInput.click(m))
                 addExampleInput.del();
         }
         
@@ -1360,12 +1414,14 @@ void Dict::event(const Event& e, RenderWindow& w) {
                 showAddPanel = true;
             }
         }
+
         if(favoriteBtn.click(p) && !lastShownWord.empty()) {
             favoriteBtn.press();
             if(onAddFavorite) {
                 onAddFavorite(lastShownWord);
             }
         }
+        
         inp.setFocus(inp.click(p));
     }
 }
@@ -1583,6 +1639,10 @@ void Dict::resetAddPanel() {
     addExampleInput.setFocus(false);
 }
 
+void Dict::showSuccess(const string& msg) {
+    st.success(msg);
+}
+
 // ============ FAV ============
 Fav::Fav(const Font& font) 
     : f(font), bb(f, "← Quay Lại", 50,50,160,55, Theme::LIGHT, Color(148,163,184)) {
@@ -1639,7 +1699,6 @@ void Fav::draw(RenderTarget& rt) {
     rt.draw(box);
     for(auto& item : items) rt.draw(item);
 }
-
 
 // ============ HIST ============
 Hist::Hist(const Font& font)
@@ -1713,11 +1772,7 @@ void Hist::draw(RenderTarget& rt) {
 // ============ MAIN UI ============
 DictionaryUI::DictionaryUI(): loggedIn(false), showingRegister(false), scr(MENU) {
     bool fontLoaded = loadFont({
-        "C:/Windows/Fonts/arial.ttf",
-        "C:/Windows/Fonts/segoeui.ttf",
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-        "/System/Library/Fonts/Supplemental/Arial.ttf",
-        "arial.ttf"
+        "Charis-Regular.ttf"
     });
     
     if(!fontLoaded) {
@@ -1755,87 +1810,93 @@ DictionaryUI::DictionaryUI(): loggedIn(false), showingRegister(false), scr(MENU)
 }
 
 bool DictionaryUI::loadFont(const vector<string>& paths) {
+    bool mainFontLoaded = false;
+    
     for(const auto& p : paths) {
         if(f.loadFromFile(p)) {
-            menu = make_unique<Menu>(f);
-            dict = make_unique<Dict>(f);
-            game = make_unique<GameScreen>(f);
-            fav = make_unique<Fav>(f);
-            hist = make_unique<Hist>(f);
-            scramble = make_unique<WordScrambleScreen>(f);
-            chain = make_unique<WordChainScreen>(f);
-            bee = make_unique<SpellingBeeScreen>(f);
-            
-            menu->onClick = [this](int idx) {
-                switch(idx) {
-                    case 0: scr = DICT; dict->clearResult(); break;
-                    case 1: scr = GAME; break;
-                    case 2: scr = FAV; break;
-                    case 3: scr = HIST; break;
-                }
-            };
-            
-            dict->onBack = [this]() { 
-                scr = MENU; 
-            };
-            dict->onSearch = [this](const string& w) { 
-                if(onSearch) onSearch(w); 
-            };
-            
-            game->onBack = [this]() { 
-                scr = MENU; 
-            };
-            game->onSelectGame = [this](int idx) {
-                switch(idx) {
-                    case 0: 
-                        scr = GAME_SCRAMBLE;
-                        if(onGetRandomWords) {
-                            scramble->init(onGetRandomWords());
-                        }
-                        break;
-                    case 1:
-                        scr = GAME_CHAIN;
-                        chain->init("elephant"); 
-                        break;
-                    case 2:
-                        scr = GAME_BEE;
-                        bee->init();
-                        break;
-                }
-            };
-            
-            scramble->onBack = [this]() {
-                scr = GAME;
-            };
-            
-            chain->onBack = [this]() {
-                scr = GAME;
-            };
-            chain->onValidate = [this](const string& word) -> bool {
-                return true;
-            };
-            
-            bee->onBack = [this]() {
-                scr = GAME;
-            };
-            bee->onValidate = [this](const string& word) -> bool {
-                return true;
-            };
-            
-            fav->onBack = [this]() { 
-                scr = MENU; 
-            };
-            hist->onBack = [this]() { 
-                scr = MENU; 
-            };
-            hist->onClear = [this]() { 
-                if(onClearHist) onClearHist(); 
-            };
-            
-            return true;
+            mainFontLoaded = true;
+            break;
         }
     }
-    return false;
+    
+    if(!mainFontLoaded) return false;
+    
+    menu = make_unique<Menu>(f);
+    dict = make_unique<Dict>(f);
+    game = make_unique<GameScreen>(f);
+    fav = make_unique<Fav>(f);
+    hist = make_unique<Hist>(f);
+    scramble = make_unique<WordScrambleScreen>(f);
+    chain = make_unique<WordChainScreen>(f);
+    bee = make_unique<SpellingBeeScreen>(f);
+            
+    menu->onClick = [this](int idx){
+        switch(idx) {
+            case 0: scr = DICT; dict->clearResult(); break;
+            case 1: scr = GAME; break;
+            case 2: scr = FAV; break;
+            case 3: scr = HIST; break;
+        }
+    };
+    
+    dict->onBack = [this]() { 
+        scr = MENU; 
+    };
+    dict->onSearch = [this](const string& w) { 
+        if(onSearch) onSearch(w); 
+    };
+    
+    game->onBack = [this]() { 
+        scr = MENU; 
+    };
+    game->onSelectGame = [this](int idx) {
+        switch(idx) {
+            case 0: 
+                scr = GAME_SCRAMBLE;
+                if(onGetRandomWords) {
+                    scramble->init(onGetRandomWords());
+                }
+                break;
+            case 1:
+                scr = GAME_CHAIN;
+                chain->init("elephant"); 
+                break;
+            case 2:
+                scr = GAME_BEE;
+                bee->init();
+                break;
+        }
+    };
+    
+    scramble->onBack = [this]() {
+        scr = GAME;
+    };
+    
+    chain->onBack = [this]() {
+        scr = GAME;
+    };
+    chain->onValidate = [this](const string& word) -> bool {
+        return true;
+    };
+    
+    bee->onBack = [this]() {
+        scr = GAME;
+    };
+    bee->onValidate = [this](const string& word) -> bool {
+        return true;
+    };
+    
+    fav->onBack = [this]() { 
+        scr = MENU; 
+    };
+    hist->onBack = [this]() { 
+        scr = MENU; 
+    };
+    hist->onClear = [this]() { 
+        if(onClearHist) onClearHist(); 
+    };
+    
+    return true;
 }
 
 void DictionaryUI::event(const Event& e, RenderWindow& w) {
@@ -1968,6 +2029,18 @@ bool DictionaryUI::isAuthenticated() const {
 
 void DictionaryUI::setDictCurrentUser(User* u) {
     dict->setCurrentUser(u);
+}
+
+void DictionaryUI::setAddFavoriteCallback(function<void(const string&)> callback){
+    if(dict){
+        dict->onAddFavorite = callback;
+    }
+}
+
+void DictionaryUI::showSuccessMessage(const string& msg) {
+    if(dict) {
+        dict->showSuccess(msg);
+    }
 }
 
 void DictionaryUI::runUser(RenderWindow& window, Dictionary& dict, User* currentUser) {
@@ -2164,8 +2237,8 @@ WordScrambleScreen::WordScrambleScreen(const Font& font)
       hintBtn(f, "Gợi Ý", 595, 490, 140, 55, Theme::SUCCESS, Color(22,163,74)),
       skipBtn(f, "Bỏ Qua", 755, 490, 140, 55, Theme::LIGHT, Color(148,163,184)),
       bb(f, "← Menu Game", 50, 50, 180, 55, Theme::LIGHT, Color(148,163,184)),
-      st(f, 640, 580),
-      score(0), wordIndex(0), gameOver(false) {
+      st(f, 640, 580)
+{
     
     title.setFont(f);
     title.setString(toUTF8("Sắp Xếp Chữ"));
@@ -2191,49 +2264,25 @@ WordScrambleScreen::WordScrambleScreen(const Font& font)
 }
 
 void WordScrambleScreen::init(const vector<string>& wordList) {
-    words = wordList;
-    score = 0;
-    wordIndex = 0;
-    gameOver = false;
-    loadNewWord();
-}
-
-void WordScrambleScreen::loadNewWord() {
-    if(wordIndex >= words.size()) {
-        gameOver = true;
-        return;
-    }
-    currentWord = words[wordIndex++];
-    scrambleWord();
+    gameLogic.start(wordList);
     inp.clear();
     hintText.setString("");
+    updateUI();
 }
 
-void WordScrambleScreen::scrambleWord() {
-    scrambled = currentWord;
-    for(int i = 0; i < 20; i++) {
-        int a = rand() % scrambled.size();
-        int b = rand() % scrambled.size();
-        swap(scrambled[a], scrambled[b]);
+void WordScrambleScreen::updateUI() {
+    // Hàm này đồng bộ dữ liệu từ Logic -> UI
+    if(!gameLogic.isOver()) {
+        scrambledText.setString(toUTF8(gameLogic.getScrambledWord()));
+        auto b = scrambledText.getLocalBounds();
+        scrambledText.setPosition(640 - b.width/2, 250);
     }
-    scrambledText.setString(toUTF8(scrambled));
-    auto b = scrambledText.getLocalBounds();
-    scrambledText.setPosition(640 - b.width/2, 250);
-}
-
-void WordScrambleScreen::checkAnswer() {
-    string answer = toLower(inp.get());
-    if(answer == currentWord) {
-        score += 10;
-        st.success("Chính xác! +10 điểm");
-        loadNewWord();
-    }
-    else {
-        st.error("Sai rồi! Thử lại nhé");
-    }
+    scoreText.setString(toUTF8("Điểm: " + to_string(gameLogic.getScore())));
 }
 
 void WordScrambleScreen::event(const Event& e, RenderWindow& w) {
+    bool gameOver = gameLogic.isOver();
+
     if(e.type == Event::TextEntered && !gameOver) {
         uint32_t u = e.text.unicode;
         if(u >= 32 && u < 127) inp.add((char)u);
@@ -2241,8 +2290,21 @@ void WordScrambleScreen::event(const Event& e, RenderWindow& w) {
     
     if(e.type == Event::KeyPressed) {
         if(e.key.code == Keyboard::BackSpace && !gameOver) inp.del();
-        if(e.key.code == Keyboard::Enter && !gameOver) checkAnswer();
-        if(e.key.code == Keyboard::Escape) { if(onBack) onBack(); }
+        if(e.key.code == Keyboard::Enter && !gameOver) {
+            if(gameLogic.checkAnswer(inp.get())) {
+                st.success("Chính xác! +10 điểm");
+                gameLogic.nextWord();
+                inp.clear();
+                hintText.setString("");
+                updateUI();
+            }
+            else {
+                st.error("Sai rồi! Thử lại nhé");
+            }
+        }
+        if(e.key.code == Keyboard::Escape) {
+            if(onBack) onBack();
+        }
     }
     
     if(e.type == Event::MouseButtonPressed && e.mouseButton.button == Mouse::Left) {
@@ -2258,22 +2320,32 @@ void WordScrambleScreen::event(const Event& e, RenderWindow& w) {
             
             if(submitBtn.click(p)) {
                 submitBtn.press();
-                checkAnswer();
+                if(gameLogic.checkAnswer(inp.get())) {
+                    st.success("Chính xác! +10 điểm");
+                    gameLogic.nextWord();
+                    inp.clear();
+                    hintText.setString("");
+                    updateUI();
+                }
+                else {
+                    st.error("Sai rồi! Thử lại nhé");
+                }
             }
             
             if(hintBtn.click(p)) {
                 hintBtn.press();
-                if(currentWord.length() > 0) {
-                    hintText.setString(toUTF8("Gợi ý: Bắt đầu bằng '" + string(1, currentWord[0]) + "'"));
-                    auto b = hintText.getLocalBounds();
-                    hintText.setPosition(640 - b.width/2, 360);
-                }
+                hintText.setString(toUTF8(gameLogic.getHint()));
+                auto b = hintText.getLocalBounds();
+                hintText.setPosition(640 - b.width/2, 360);
             }
             
             if(skipBtn.click(p)) {
                 skipBtn.press();
-                st.error("Đáp án: " + currentWord);
-                loadNewWord();
+                st.error("Đáp án: " + gameLogic.getCurrentAnswer());
+                gameLogic.nextWord();
+                inp.clear();
+                hintText.setString("");
+                updateUI();
             }
         }
     }
@@ -2281,14 +2353,13 @@ void WordScrambleScreen::event(const Event& e, RenderWindow& w) {
 
 void WordScrambleScreen::update(Vector2f m, float dt) {
     bb.update(m, dt);
-    if(!gameOver) {
+    if(!gameLogic.isOver()) {
         inp.update(dt);
         submitBtn.update(m, dt);
         hintBtn.update(m, dt);
         skipBtn.update(m, dt);
     }
     st.update(dt);
-    scoreText.setString(toUTF8("Điểm: " + to_string(score)));
 }
 
 void WordScrambleScreen::draw(RenderTarget& rt) {
@@ -2300,10 +2371,10 @@ void WordScrambleScreen::draw(RenderTarget& rt) {
     rt.draw(scoreText);
     bb.draw(rt);
     
-    if(gameOver) {
+    if(gameLogic.isOver()) {
         Text gameOverText;
         gameOverText.setFont(f);
-        gameOverText.setString(toUTF8("Trò chơi kết thúc!\nĐiểm số: " + to_string(score)));
+        gameOverText.setString(toUTF8("Trò chơi kết thúc!\nĐiểm số: " + to_string(gameLogic.getScore())));
         gameOverText.setCharacterSize(48);
         gameOverText.setFillColor(Theme::ACCENT);
         gameOverText.setStyle(Text::Bold);
@@ -2335,8 +2406,8 @@ WordChainScreen::WordChainScreen(const Font& font)
       inp(f, "Nhập từ tiếp theo...", 290, 400, 700, 60),
       submitBtn(f, "Gửi", 540, 490, 200, 55, Theme::ACCENT, Theme::HOVER),
       bb(f, "← Menu Game", 50, 50, 180, 55, Theme::LIGHT, Color(148,163,184)),
-      st(f, 640, 580),
-      score(0), requiredFirstChar(' ') {
+      st(f, 640, 580)
+{
     
     title.setFont(f);
     title.setString(toUTF8("Nối Từ"));
@@ -2362,61 +2433,49 @@ WordChainScreen::WordChainScreen(const Font& font)
 }
 
 void WordChainScreen::init(const string& startWord) {
-    lastWord = startWord;
-    usedWords.clear();
-    usedWords.push_back(lastWord);
-    chainHistory.clear();
-    score = 0;
-    requiredFirstChar = lastWord.back();
-    
-    lastWordText.setString(toUTF8(lastWord));
-    auto b = lastWordText.getLocalBounds();
-    lastWordText.setPosition(640 - b.width/2, 220);
-    
-    instructionText.setString(toUTF8("Nhập từ bắt đầu bằng '" + string(1, requiredFirstChar) + "'"));
-    auto b2 = instructionText.getLocalBounds();
-    instructionText.setPosition(640 - b2.width/2, 305);
+    gameLogic.setValidator(onValidate);
+    gameLogic.start(startWord);
+
+    inp.clear();
+    updateUI();
 }
 
-void WordChainScreen::checkWord(const string& word) {
-    string lower = toLower(word);
-    
-    if(lower.empty()) {
-        st.error("Vui lòng nhập từ");
-        return;
-    }
-    
-    if(lower[0] != requiredFirstChar) {
-        st.error("Từ phải bắt đầu bằng '" + string(1, requiredFirstChar) + "'");
-        return;
-    }
-    
-    if(find(usedWords.begin(), usedWords.end(), lower) != usedWords.end()) {
-        st.error("Từ đã được sử dụng!");
-        return;
-    }
-    
-    if(onValidate && !onValidate(lower)) {
-        st.error("Từ không có trong từ điển");
-        return;
-    }
-    
-    usedWords.push_back(lower);
-    lastWord = lower;
-    requiredFirstChar = lastWord.back();
-    score += 10;
-    
-    st.success("Chính xác! +10 điểm");
-    
-    lastWordText.setString(toUTF8(lastWord));
+void WordChainScreen::updateUI() {
+    // Đồng bộ dữ liệu từ Logic -> UI
+    lastWordText.setString(toUTF8(gameLogic.getLastWord()));
     auto b = lastWordText.getLocalBounds();
     lastWordText.setPosition(640 - b.width/2, 220);
     
-    instructionText.setString(toUTF8("Nhập từ bắt đầu bằng '" + string(1, requiredFirstChar) + "'"));
+    char req = gameLogic.getRequiredChar();
+    instructionText.setString(toUTF8("Nhập từ bắt đầu bằng '" + string(1, req) + "'"));
     auto b2 = instructionText.getLocalBounds();
-    instructionText.setPosition(640 - b2.width/2, 300);
+    instructionText.setPosition(640 - b2.width/2, 305);
+
+    scoreText.setString(toUTF8("Điểm: " + to_string(gameLogic.getScore())));
+}
+
+void WordChainScreen::processInput(const string& word) {
+    ChainResult res = gameLogic.submitWord(word);
     
-    inp.clear();
+    switch(res) {
+        case ChainResult::EMPTY:
+            st.error("Vui lòng nhập từ");
+            break;
+        case ChainResult::WRONG_START:
+            st.error("Từ phải bắt đầu bằng '" + string(1, gameLogic.getRequiredChar()) + "'");
+            break;
+        case ChainResult::REUSED:
+            st.error("Từ đã được sử dụng!");
+            break;
+        case ChainResult::NOT_IN_DICT:
+            st.error("Từ không có trong từ điển");
+            break;
+        case ChainResult::SUCCESS:
+            st.success("Chính xác! +10 điểm");
+            inp.clear();
+            updateUI();
+            break;
+    }
 }
 
 void WordChainScreen::event(const Event& e, RenderWindow& w) {
@@ -2427,7 +2486,7 @@ void WordChainScreen::event(const Event& e, RenderWindow& w) {
     
     if(e.type == Event::KeyPressed) {
         if(e.key.code == Keyboard::BackSpace) inp.del();
-        if(e.key.code == Keyboard::Enter) checkWord(inp.get());
+        if(e.key.code == Keyboard::Enter) processInput(inp.get());
         if(e.key.code == Keyboard::Escape) {
             if(onBack) onBack();
         }
@@ -2445,7 +2504,7 @@ void WordChainScreen::event(const Event& e, RenderWindow& w) {
         
         if(submitBtn.click(p)) {
             submitBtn.press();
-            checkWord(inp.get());
+            processInput(inp.get());
         }
     }
 }
@@ -2455,7 +2514,6 @@ void WordChainScreen::update(Vector2f m, float dt) {
     inp.update(dt);
     submitBtn.update(m, dt);
     st.update(dt);
-    scoreText.setString(toUTF8("Điểm: " + to_string(score)));
 }
 
 void WordChainScreen::draw(RenderTarget& rt) {
@@ -2493,9 +2551,10 @@ void WordChainScreen::draw(RenderTarget& rt) {
     rt.draw(histTitle);
     
     string chain = "";
-    for(size_t i = 0; i < usedWords.size(); i++) {
-        chain += usedWords[i];
-        if(i < usedWords.size() - 1) chain += " → ";
+    const auto& words = gameLogic.getUsedWords();
+    for(size_t i = 0; i < words.size(); i++) {
+        chain += words[i];
+        if(i < words.size() - 1) chain += " → ";
     }
     Text histText(toUTF8(chain), f, 16);
     histText.setFillColor(Theme::LIGHT);
@@ -2509,8 +2568,8 @@ SpellingBeeScreen::SpellingBeeScreen(const Font& font)
       submitBtn(f, "Gửi", 450, 590, 180, 55, Theme::ACCENT, Theme::HOVER),
       shuffleBtn(f, "Xáo Trộn", 650, 590, 180, 55, Theme::SUCCESS, Color(22,163,74)),
       bb(f, "← Menu Game", 50, 50, 180, 55, Theme::LIGHT, Color(148,163,184)),
-      st(f, 640, 680),
-      score(0) {
+      st(f, 640, 680)
+{
     
     title.setFont(f);
     title.setString(toUTF8("Spelling Bee"));
@@ -2549,166 +2608,94 @@ SpellingBeeScreen::SpellingBeeScreen(const Font& font)
         c.setPosition(x, y);
         outerCircles.push_back(c);
     }
-}
 
-void SpellingBeeScreen::init() {
-    score = 0;
-    foundWords.clear();
-    generateLetters();
-    inp.clear();
-}
-
-void SpellingBeeScreen::generateLetters() {
-    struct LetterSet {
-        char center;
-        string outer;
-    };
-    vector<LetterSet> sets = {
-        {'a', "rnestl"},  
-        {'e', "rdanot"},
-        {'i', "ngtrsh"}, 
-        {'o', "rndstw"},
-        {'a', "mlrtpy"}, 
-        {'e', "lcrtns"}, 
-        {'i', "mlktpn"},
-        {'o', "clrstm"},  
-        {'a', "bcdegr"},  
-        {'e', "hlmnps"}, 
-        {'i', "cdflst"},
-        {'o', "bfglnt"}, 
-        {'u', "dgmnrt"},
-        {'a', "chknps"}, 
-        {'e', "bdfgkw"},  
-        {'i', "bgmnvw"},  
-    };
-    
-    if(rand() % 3 == 0){
-        const string vowels = "aeiou";
-        const string common = "rstlndeahiom"; 
-        
-        char centerVowel = vowels[rand() % vowels.length()];
-        string outerRandom = "";
-        
-        for(int i = 0; i < 3 + rand() % 2; i++) {
-            char c = common[rand() % common.length()];
-            if(c != centerVowel && outerRandom.find(c) == string::npos) {
-                outerRandom += c;
-            }
-        }
-        
-        for(int i = 0; i < 1 + rand() % 2; i++) {
-            char v = vowels[rand() % vowels.length()];
-            if(v != centerVowel && outerRandom.find(v) == string::npos) {
-                outerRandom += v;
-            }
-        }
-        
-        while(outerRandom.length() < 6) {
-            char c = common[rand() % common.length()];
-            if(c != centerVowel && outerRandom.find(c) == string::npos) {
-                outerRandom += c;
-            }
-        }
-        
-        sets.push_back({centerVowel, outerRandom.substr(0, 6)});
-    }
-    
-    int idx = rand() % sets.size();
-    centerLetter = sets[idx].center;
-    
-    outerLetters.clear();
-    for(char c : sets[idx].outer) {
-        outerLetters.push_back(c);
-    }
-    
-    letters.clear();
-    
-    // Center letter
-    Text ct;
-    ct.setFont(f);
-    ct.setString(string(1, toupper(centerLetter)));
-    ct.setCharacterSize(40);
-    ct.setFillColor(Theme::TEXT);
-    ct.setStyle(Text::Bold);
-    auto b = ct.getLocalBounds();
-    ct.setPosition(640 - b.width/2, 330 - b.height/2 - 5);
-    letters.push_back(ct);
-    
-    // Outer letters
-    for(int i = 0; i < 6; i++) {
+    // Setup Text Placeholders for letters (0 = center, 1-6 = outer)
+    // Chúng ta tạo sẵn 7 đối tượng Text, nội dung sẽ được updateUI set sau
+    for(int i = 0; i < 7; i++) {
         Text t;
         t.setFont(f);
-        t.setString(string(1, toupper(outerLetters[i])));
         t.setCharacterSize(36);
         t.setFillColor(Theme::TEXT);
         t.setStyle(Text::Bold);
-        float angle = i * 60.0f * 3.14159f / 180.0f;
-        float x = 640 + cos(angle) * 120;
-        float y = 330 + sin(angle) * 120;
-        auto lb = t.getLocalBounds();
-        t.setPosition(x - lb.width/2, y - lb.height/2 - 5);
         letters.push_back(t);
     }
 }
 
-void SpellingBeeScreen::shuffleOuter() {
-    generateLetters();
-    for(int i = 0; i < 10; i++) {
-        int a = rand() % 6;
-        int b = rand() % 6;
-        swap(outerLetters[a], outerLetters[b]);
+void SpellingBeeScreen::init() {
+    gameLogic.setValidator(onValidate);
+    gameLogic.start();
+
+    inp.clear();
+    foundWordsUI.clear();
+    updateUI();
+}
+
+void SpellingBeeScreen::updateUI() {
+    // 1. Cập nhật chữ cái trung tâm
+    char c = gameLogic.getCenterLetter();
+    letters[0].setString(string(1, toupper(c)));
+    letters[0].setCharacterSize(40);
+    auto b = letters[0].getLocalBounds();
+    letters[0].setPosition(640 - b.width/2, 330 - b.height/2 - 8); // Căn giữa vòng tròn vàng
+
+    // 2. Cập nhật chữ cái xung quanh
+    const auto& outer = gameLogic.getOuterLetters();
+    for(size_t i = 0; i < outer.size(); i++) {
+        letters[i+1].setString(string(1, toupper(outer[i])));
+        float angle = i * 60.0f * 3.14159f / 180.0f;
+        float x = 640 + cos(angle) * 120;
+        float y = 330 + sin(angle) * 120;
+        auto lb = letters[i+1].getLocalBounds();
+        letters[i+1].setPosition(x - lb.width/2, y - lb.height/2 - 5);
     }
+
+    // 3. Cập nhật điểm
+    scoreText.setString(toUTF8("Điểm: " + to_string(gameLogic.getScore())));
+}
+
+void SpellingBeeScreen::updateFoundList() {
+    // Đồng bộ danh sách hiển thị từ Logic
+    foundWordsUI.clear();
+    const auto& words = gameLogic.getFoundWords();
     
-    for(int i = 0; i < 6; i++) {
-        letters[i+1].setString(string(1, toupper(outerLetters[i])));
+    float y = 230;
+    for(const string& w : words) {
+        if(y > 550) break; // Giới hạn hiển thị
+        Text t(toUTF8(w), f, 18);
+        t.setFillColor(Theme::TEXT);
+        t.setPosition(50, y);
+        foundWordsUI.push_back(t);
+        y += 25;
     }
 }
 
-void SpellingBeeScreen::checkWord(const string& word) {
-    string lower = toLower(word);
-    
-    if(lower.length() < 1) {
-        st.error("Từ phải có ít nhất 1 chữ cái");
-        return;
-    }
-    
-    if(lower.find(centerLetter) == string::npos) {
-        st.error("Từ phải chứa chữ cái trung tâm '" + string(1, centerLetter) + "'");
-        return;
-    }
-    
-    string available = string(1, centerLetter);
-    for(char c : outerLetters) available += c;
-    
-    for(char c : lower) {
-        if(available.find(c) == string::npos) {
-            st.error("Chỉ được dùng các chữ cái đã cho");
-            return;
-        }
-    }
-    
-    // Check if already found
-    for(auto& t : foundWords) {
-        if(t.getString() == toUTF8(lower)) {
+void SpellingBeeScreen::processInput() {
+    string word = inp.get();
+    BeeResult res = gameLogic.submitWord(word);
+
+    switch(res) {
+        case BeeResult::SUCCESS:
+            st.success("Đúng! +" + to_string(word.length()) + " điểm");
+            inp.clear();
+            updateUI();
+            updateFoundList();
+            break;
+        case BeeResult::TOO_SHORT:
+            st.error("Từ quá ngắn");
+            break;
+        case BeeResult::MISSING_CENTER:
+            st.error("Thiếu chữ cái trung tâm '" + string(1, toupper(gameLogic.getCenterLetter())) + "'");
+            break;
+        case BeeResult::INVALID_CHAR:
+            st.error("Chứa ký tự không hợp lệ");
+            break;
+        case BeeResult::ALREADY_FOUND:
             st.error("Từ đã tìm thấy rồi");
-            return;
-        }
+            break;
+        case BeeResult::NOT_IN_DICT:
+            st.error("Từ không có trong từ điển");
+            break;
     }
-    
-    if(onValidate && !onValidate(lower)) {
-        st.error("Từ không có trong từ điển");
-        return;
-    }
-    
-    int points = lower.length();
-    score += points;
-    st.success("Đúng! +" + to_string(points) + " điểm");
-    
-    Text t(toUTF8(lower), f, 18);
-    t.setFillColor(Theme::TEXT);
-    foundWords.push_back(t);
-    
-    inp.clear();
 }
 
 void SpellingBeeScreen::event(const Event& e, RenderWindow& w) {
@@ -2719,7 +2706,7 @@ void SpellingBeeScreen::event(const Event& e, RenderWindow& w) {
     
     if(e.type == Event::KeyPressed) {
         if(e.key.code == Keyboard::BackSpace) inp.del();
-        if(e.key.code == Keyboard::Enter) checkWord(inp.get());
+        if(e.key.code == Keyboard::Enter) processInput();
         if(e.key.code == Keyboard::Escape) {
             if(onBack) onBack();
         }
@@ -2737,12 +2724,13 @@ void SpellingBeeScreen::event(const Event& e, RenderWindow& w) {
         
         if(submitBtn.click(p)) {
             submitBtn.press();
-            checkWord(inp.get());
+            processInput();
         }
         
         if(shuffleBtn.click(p)) {
             shuffleBtn.press();
-            shuffleOuter();
+            gameLogic.shuffle();
+            updateUI();
         }
     }
 }
@@ -2753,7 +2741,6 @@ void SpellingBeeScreen::update(Vector2f m, float dt) {
     submitBtn.update(m, dt);
     shuffleBtn.update(m, dt);
     st.update(dt);
-    scoreText.setString(toUTF8("Điểm: " + to_string(score)));
 }
 
 void SpellingBeeScreen::draw(RenderTarget& rt) {
@@ -2789,11 +2776,7 @@ void SpellingBeeScreen::draw(RenderTarget& rt) {
     foundTitle.setPosition(50, 195);
     rt.draw(foundTitle);
     
-    float y = 230;
-    for(auto& w : foundWords) {
-        if(y > 550) break;
-        w.setPosition(50, y);
-        rt.draw(w);
-        y += 25;
+    for(auto& t : foundWordsUI) {
+        rt.draw(t);
     }
 }

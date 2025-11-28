@@ -4,6 +4,9 @@
 #include "Word.h"
 #include <iostream>
 #include <vector>
+#include <fstream>
+#include <algorithm>
+#include <random>
 using namespace std;
 
 class Dictionary {
@@ -23,7 +26,7 @@ private:
     void DemSoTuAVL(Word*, int&);
     Word* TimNhoNhat(Word*);
     Word* XoaTuAVL(Word*, const string&);
-    void CapNhatDanhSachTuAVL(Word*, const string&, int&, int&, Word*&, vector<string>&);
+    void CapNhatDanhSachTuAVL(Word*, const string&, int&, vector<string>&);
     void GiaiPhongAVL(Word*);
     void cleanUp();
     bool docFile(const string&);
@@ -32,13 +35,11 @@ private:
 public:
     Dictionary(const string&);
     ~Dictionary();
-    int DemSoTu();
     Word* TimKiem(const string&);
     bool XoaTu(const string&);
     bool SuaTu(const string&, const string&, const string&, const string&, const string&);
     bool ThemTuMoi(string&, const string&, const string&, const string&, const string&);
-    vector<string> CapNhatDanhSachTu(const string&, int, Word*&);
-    void HienThiTu(Word*);
+    vector<string> CapNhatDanhSachTu(const string&);
     int getSoLuongTu() const;
     int SinhSoNgauNhien();
     void dequyChonTuNgauNhien(Word*, int, int&, string&);

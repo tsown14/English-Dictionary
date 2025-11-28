@@ -1,8 +1,9 @@
 #ifndef Word_h
 #define Word_h
 
-#include <iostream>
 #include <string>
+#include <vector>
+#include <sstream>
 using namespace std;
 
 class Word {

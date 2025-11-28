@@ -1,9 +1,10 @@
 #ifndef User_h
 #define User_h
 
-#include <iostream>
 #include <string>
 #include <list>
+#include <vector>
+#include <sstream>
 using namespace std;
 
 class User {
@@ -29,9 +30,7 @@ public:
     void setPassword(const string&);
     virtual bool isAdmin();
     bool authenticate(const string&);
-    virtual void HienThiThongTin();
     void themvaoLichSu(const string&);
-    void hienthiLichSu();
     void clearLichSu();
     void addFavorite(const string&);
     void removeFavorite(const string&);

@@ -1,15 +1,7 @@
-#include <iostream>
-#include "src/Application/Ungdung.h"
-#include "src/Model/User.h"
-#include "src/Model/Dictionary.h"
-#include "src/Model/Word.h"
-#include <SFML/Graphics.hpp> 
-#include "src/View/DictionaryUI.h"
-
-using namespace std;
+#include "Ungdung.h"
 
 int main() {
-    UngDung app("C:/Users/sonph/OneDrive/Desktop/PBL2/data/Final_Vocabulary.txt", "C:/Users/sonph/OneDrive/Desktop/PBL2/data/Users_Data.txt");
+    UngDung app("Final_Vocabulary.txt", "Users_Data.txt");
     app.run();
     return 0;
 }

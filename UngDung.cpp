@@ -1,8 +1,4 @@
 #include "Ungdung.h"
-#include <fstream>
-#include <conio.h>
-#include <vector>
-#include <sstream>
 
 bool validateUsername(const string& username) {
     if(username.size() < 8) {
@@ -47,7 +43,7 @@ UngDung::UngDung(const string& DictFileName, const string& UsersFileName): tudie
 }
 
 UngDung::~UngDung() {
-    ofstream fo("C:/Users/sonph/OneDrive/Desktop/PBL2/data/Users_Data.txt");
+    ofstream fo("Users_Data.txt");
     for(auto [key, user_ptr] : users) {
         if(user_ptr->isAdmin()) fo << "Admin-";
         else fo << "User-";
@@ -237,9 +233,8 @@ bool UngDung::signin() {
     return false;
 }
 
-vector<string> UngDung::quanlyTraTu(int pos, const string& input) {
-    Word* currentWord = nullptr;
-    vector<string> listWords = tudien.CapNhatDanhSachTu(input, pos, currentWord);
+vector<string> UngDung::quanlyTraTu(const string& input) {
+    vector<string> listWords = tudien.CapNhatDanhSachTu(input);
     return listWords;
 }
 
@@ -257,8 +252,8 @@ void UngDung::quanlyHanhDongUser() {
     ui.setAuthenticated(true);
     
     // callback gợi ý từ
-    ui.onSuggest = [this](int pos, const string& input) {
-        return this->quanlyTraTu(pos, input);
+    ui.onSuggest = [this](const string& input) {
+        return this->quanlyTraTu(input);
     };
 
     ui.setHist(currentUser->getLichSuTimKiem());
@@ -303,8 +298,8 @@ void UngDung::quanlyHanhDongAdmin() {
     ui.setAuthenticated(true);
 
     // callback gợi ý từ
-    ui.onSuggest = [this](int pos, const string& input) {
-        return this->quanlyTraTu(pos, input);
+    ui.onSuggest = [this](const string& input) {
+        return this->quanlyTraTu(input);
     };
 
     ui.setHist(currentUser->getLichSuTimKiem());
