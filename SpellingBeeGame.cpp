@@ -16,18 +16,21 @@ void SpellingBeeGame::pickRandomSet() {
     // 30% cơ hội sinh bộ chữ ngẫu nhiên mới
     if(rand() % 3 == 0) {
         const string vowels = "aeiou";
-        const string common = "rstlndeahiom";
+        const string common = "rstlndwdkpcgfhm";
 
-        char centerVowel = vowels[rand() % vowels.length()];
+        centerLetter = vowels[rand() % vowels.length()];
         string outerRandom = "";
 
         // Sinh 6 ký tự không trùng, không phải chữ trung tâm
         while(outerRandom.length() < 6) {
             char c = common[rand() % common.length()];
-            if(c != centerVowel && outerRandom.find(c) == string::npos) outerRandom += c;
+            if(outerRandom.find(c) == string::npos) outerRandom += c;
         }
 
-        sets.push_back({centerVowel, outerRandom});
+        outerLetters.clear();
+        for(char c : outerRandom) outerLetters.push_back(c);
+
+        return;
     }
 
     // Lấy một bộ bất kỳ

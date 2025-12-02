@@ -2237,7 +2237,7 @@ WordScrambleScreen::WordScrambleScreen(const Font& font)
       hintBtn(f, "Gợi Ý", 595, 490, 140, 55, Theme::SUCCESS, Color(22,163,74)),
       skipBtn(f, "Bỏ Qua", 755, 490, 140, 55, Theme::LIGHT, Color(148,163,184)),
       bb(f, "← Menu Game", 50, 50, 180, 55, Theme::LIGHT, Color(148,163,184)),
-      st(f, 640, 580)
+      st(f, 580, 580)
 {
     
     title.setFont(f);
@@ -2406,7 +2406,7 @@ WordChainScreen::WordChainScreen(const Font& font)
       inp(f, "Nhập từ tiếp theo...", 290, 400, 700, 60),
       submitBtn(f, "Gửi", 540, 490, 200, 55, Theme::ACCENT, Theme::HOVER),
       bb(f, "← Menu Game", 50, 50, 180, 55, Theme::LIGHT, Color(148,163,184)),
-      st(f, 640, 580)
+      st(f, 580, 580)
 {
     
     title.setFont(f);
@@ -2568,7 +2568,7 @@ SpellingBeeScreen::SpellingBeeScreen(const Font& font)
       submitBtn(f, "Gửi", 450, 590, 180, 55, Theme::ACCENT, Theme::HOVER),
       shuffleBtn(f, "Xáo Trộn", 650, 590, 180, 55, Theme::SUCCESS, Color(22,163,74)),
       bb(f, "← Menu Game", 50, 50, 180, 55, Theme::LIGHT, Color(148,163,184)),
-      st(f, 640, 680)
+      st(f, 580, 680)
 {
     
     title.setFont(f);

@@ -30,7 +30,7 @@ private:
     void handleRegister(const string& u, const string& p,const string&, const string&);
     bool handleLogin(const string&, const string&);
 
-    void setupGameCallbacks();  
+    void setupGameCallbacks();
 public:
     UngDung(const string&, const string&);
     ~UngDung();

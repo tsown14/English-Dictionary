@@ -96,13 +96,6 @@ int Dictionary::TapTuDien(const string& input) {
     return 0;
 }
 
-void Dictionary::DemSoTuAVL(Word* root, int& count) {
-    if(root == nullptr) return;
-    count++;
-    DemSoTuAVL(root->getLeft(), count);
-    DemSoTuAVL(root->getRight(), count);
-}
-
 Word* Dictionary::TimNhoNhat(Word* root) {
     if(root == nullptr) return nullptr;
     while(root->getLeft() != nullptr) root = root->getLeft();

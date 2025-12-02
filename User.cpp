@@ -81,14 +81,14 @@ void User::clearLichSu() {
     lichsuTimKiem.clear();
 }
 
-void User::addFavorite(const string& word) {
+void User::themvaoYeuThich(const string& word) {
     for(const auto& w : favoriteWords){
         if(w == word) return; 
     }
     favoriteWords.push_back(word);
 }
 
-void User::removeFavorite(const string& word){
+void User::xoakhoiYeuThich(const string& word){
     favoriteWords.remove(word);
 }
 

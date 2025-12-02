@@ -274,7 +274,7 @@ void UngDung::quanlyHanhDongUser() {
             ui.showSuccessMessage("Từ này đã có trong yêu thích!");
         }
         else {
-            currentUser->addFavorite(word);
+            currentUser->themvaoYeuThich(word);
             ui.showSuccessMessage("Đã thêm vào yêu thích!");
 
             vector<string> favList;
@@ -320,7 +320,7 @@ void UngDung::quanlyHanhDongAdmin() {
             ui.showSuccessMessage("Từ này đã có trong yêu thích!");
         }
         else {
-            currentUser->addFavorite(word);
+            currentUser->themvaoYeuThich(word);
             ui.showSuccessMessage("Đã thêm vào yêu thích!");
 
             vector<string> favList;
