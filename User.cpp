@@ -24,7 +24,7 @@ User::User(const string& line) {
 }
 
 User::~User() {
-
+    
 }
 
 string User::getUsername() {

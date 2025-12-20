@@ -32,11 +32,7 @@ bool validatePassword(const string& password) {
 
 UngDung::UngDung(const string& DictFileName, const string& UsersFileName): tudien(DictFileName), currentUser(nullptr) {
     ui.loadFont({
-        "C:/Windows/Fonts/arial.ttf",
-        "C:/Windows/Fonts/segoeui.ttf",
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-        "/System/Library/Fonts/Supplemental/Arial.ttf",
-        "arial.ttf"
+        "Charis-Regular.ttf"
     });
     if(!loadUsers(UsersFileName)) cout << "Khong the mo file du lieu users!\n";
     else cout << "Khoi tao thanh cong!\n";

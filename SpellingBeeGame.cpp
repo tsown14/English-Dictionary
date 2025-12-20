@@ -77,6 +77,8 @@ BeeResult SpellingBeeGame::submitWord(const string& input) {
 
     string available = string(1, centerLetter);
     for(char c : outerLetters) available += c;
+
+    available = ToLOwer(available);
     
     for(char c : word) {
         if(available.find(c) == string::npos) return BeeResult::INVALID_CHAR;

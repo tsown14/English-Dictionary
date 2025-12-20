@@ -26,6 +26,8 @@ private:
     Word* TimNhoNhat(Word*);
     Word* XoaTuAVL(Word*, const string&);
     void CapNhatDanhSachTuAVL(Word*, const string&, int&, vector<string>&);
+    int SinhSoNgauNhien();
+    void dequyChonTuNgauNhien(Word*, int, int&, string&);
     void GiaiPhongAVL(Word*);
     void cleanUp();
     bool docFile(const string&);
@@ -40,8 +42,6 @@ public:
     bool ThemTuMoi(string&, const string&, const string&, const string&, const string&);
     vector<string> CapNhatDanhSachTu(const string&);
     int getSoLuongTu() const;
-    int SinhSoNgauNhien();
-    void dequyChonTuNgauNhien(Word*, int, int&, string&);
     string ChonTuNgauNhien();
 };
 

@@ -1,3 +1,4 @@
+// Code giao diện
 #ifndef DICTIONARYUI_H
 #define DICTIONARYUI_H
 

@@ -18,7 +18,7 @@ protected:
 public:
     User(const string&, const string&, const string&, const string&);
     User(const string&);
-    ~User();
+    virtual ~User();
     string getUsername();
     string getPassword();
     string getFullname();

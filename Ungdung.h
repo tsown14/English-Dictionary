@@ -27,7 +27,7 @@ private:
     void quanlyHanhDongUser();
     void quanlyHanhDongAdmin();
     vector<string> quanlyTraTu(const string& input);
-    void handleRegister(const string& u, const string& p,const string&, const string&);
+    void handleRegister(const string&, const string&, const string&, const string&);
     bool handleLogin(const string&, const string&);
 
     void setupGameCallbacks();
