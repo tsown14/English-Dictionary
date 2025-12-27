@@ -2047,9 +2047,8 @@ void DictionaryUI::runUser(RenderWindow& window, Dictionary& dict, User* current
     shouldLogout = false;
 
     if(this->dict) {
-        this->dict->onSuggest = [this](const string& s) {
-            if(onSuggest) return onSuggest(s);
-            return vector<string>();
+        this->dict->onSuggest = [&dict](const string& s) {
+            return dict.CapNhatDanhSachTu(s);
         };
         this->dict->onDelete = [&dict, this](const string& word) {
             bool success = dict.XoaTu(word);
@@ -2139,9 +2138,8 @@ void DictionaryUI::runAdmin(RenderWindow& window, Dictionary& dict, User* curren
     shouldLogout = false;
 
     if(this->dict) {
-        this->dict->onSuggest = [this](const string& s) {
-            if(onSuggest) return onSuggest(s);
-            return vector<string>();
+        this->dict->onSuggest = [&dict](const string& s) {
+            return dict.CapNhatDanhSachTu(s);
         };
 
         this->dict->onDelete = [&dict, this](const string& word) {
