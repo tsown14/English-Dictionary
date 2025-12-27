@@ -292,18 +292,17 @@ int Dictionary::SinhSoNgauNhien() {
 void Dictionary::dequyChonTuNgauNhien(Word* root, int soNgauNhien, int& dem, string& tu) {
     if(root == nullptr || dem == soNgauNhien) return;
     dequyChonTuNgauNhien(root->getLeft(), soNgauNhien, dem, tu);
-    if(dem == soNgauNhien) {
+    if(++dem == soNgauNhien) {
         tu = root->getTu();
         return;
     }
-    else ++dem;
     dequyChonTuNgauNhien(root->getRight(), soNgauNhien, dem, tu);
 }
 
 string Dictionary::ChonTuNgauNhien() {
     string tuNgauNhien = "";
     int soNgauNhien = SinhSoNgauNhien();
-    int dem = 1;
+    int dem = 0;
     for(int i = 0; i < 26; i++) {
         dequyChonTuNgauNhien(hashtable[i], soNgauNhien, dem, tuNgauNhien);
         if(dem == soNgauNhien) break;

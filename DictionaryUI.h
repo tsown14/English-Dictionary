@@ -361,7 +361,6 @@ public:
     function<void(const string&)> onSearch;
     function<void()> onClearHist;
     function<vector<string>(const string&)> onSuggest;
-    function<void(int)> onGameSelected;
     function<void(const string&, const string&)> onLogin;
     function<void(const string&, const string&, const string&, const string&)> onRegister;
     function<vector<string>()> onGetRandomWords;

@@ -158,7 +158,8 @@ bool UngDung::handleLogin(const string& u, const string& p) {
         ui.setLoginMessage("Đăng nhập thành công", false);
         ui.setAuthenticated(true);
         return true;
-    } else {
+    } 
+    else {
         ui.setLoginMessage("Đăng nhập thất bại. Kiểm tra username và mật khẩu.", true);
         return false;
     }
@@ -229,16 +230,6 @@ bool UngDung::signin() {
     return false;
 }
 
-vector<string> UngDung::quanlyTraTu(const string& input) {
-    vector<string> listWords = tudien.CapNhatDanhSachTu(input);
-    return listWords;
-}
-
-void UngDung::setupGameCallbacks() {
-    ui.onGameSelected = [this](int gameIndex) {
-    };
-}
-
 void UngDung::quanlyHanhDongUser() {
     if(!window.isOpen()) {
         window.create(VideoMode(1280, 800), "Từ Điển - Người dùng");
@@ -246,11 +237,6 @@ void UngDung::quanlyHanhDongUser() {
     }
 
     ui.setAuthenticated(true);
-    
-    // callback gợi ý từ
-    ui.onSuggest = [this](const string& input) {
-        return this->quanlyTraTu(input);
-    };
 
     ui.setHist(currentUser->getLichSuTimKiem());
 
@@ -278,9 +264,7 @@ void UngDung::quanlyHanhDongUser() {
             ui.setFavs(favList);
         }
     });
-    
-    setupGameCallbacks();
-    
+        
     ui.runUser(window, tudien, currentUser);
     currentUser = nullptr;
 }
@@ -293,11 +277,6 @@ void UngDung::quanlyHanhDongAdmin() {
 
     ui.setAuthenticated(true);
 
-    // callback gợi ý từ
-    ui.onSuggest = [this](const string& input) {
-        return this->quanlyTraTu(input);
-    };
-
     ui.setHist(currentUser->getLichSuTimKiem());
 
     // callback clear lịch sử
@@ -324,8 +303,6 @@ void UngDung::quanlyHanhDongAdmin() {
             ui.setFavs(favList);
         }
     });
-
-    setupGameCallbacks();
     
     ui.runAdmin(window, tudien, currentUser);
     currentUser = nullptr;
